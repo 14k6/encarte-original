@@ -1691,7 +1691,7 @@ const CAT = (() => {
     .replace(/[^a-z0-9.]+/g, ' ').trim();
   const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
   const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida']);
-  const VARIANT = new Set(['zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'integral', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
+  const VARIANT = new Set(['pack', 'zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'integral', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
   const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
   let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
   function build() {
@@ -1776,9 +1776,9 @@ const CAT = (() => {
     const r = search(nome + ' ' + (unid || ''), 3); if (!r.length) return null;
     return r[0].cover >= .8 && !r[0].noBrand && r[0].score >= .6 ? r[0].p : null; // na dúvida não vincula (melhor sem foto que foto errada)
   }
-  // fotos: primeiro as do repositório (catalogo/imagens/<código>.jpg), depois o Open Food Facts
+  // fotos de estúdio com fundo transparente: catalogo/imagens/<código>.webp
   const GH = 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
-  const imgUrls = p => [GH + p.c + '.jpg', CATALOGO.img + p.i];
+  const imgUrls = p => [GH + p.c + '.webp'];
   const imgUrl = p => imgUrls(p)[0];
   // corrige o nome digitado palavra por palavra usando o produto achado: "cocq cola" -> "Coca Cola", "joao" -> "João"
   function fixName(nome, p) {
@@ -1792,13 +1792,13 @@ const CAT = (() => {
       if (!rep && !idx.has(k)) { const fx = expand(k).find(x => byNorm.has(x)); if (fx) rep = byNorm.get(fx); }
       if (!rep) return w;
       // mantém o estilo de caixa do produto, mas sem GRITAR
-      return rep === rep.toUpperCase() && rep.length > 3 ? rep.charAt(0) + rep.slice(1).toLowerCase() : rep;
+      return rep === rep.toUpperCase() && rep.length >= 3 && /[A-ZÀ-Ý]/.test(rep) ? rep.charAt(0) + rep.slice(1).toLowerCase() : rep;
     }).join('');
     return out.charAt(0).toUpperCase() + out.slice(1);
   }
   return { search, match, imgUrl, imgUrls, fixName, size: N };
 })();
-$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos. Pode colar só o código de barras no lugar do nome. Fotos: <a href="https://world.openfoodfacts.org" target="_blank">Open Food Facts</a> (CC BY-SA).` : '';
+$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos com foto de estúdio. Pode colar só o código de barras no lugar do nome.` : '';
 async function photoFromCatalog(p) {
   for (const u of CAT.imgUrls(p)) { try { return await processPhoto(u, true); } catch (e) { } }
   return null;
@@ -1832,7 +1832,7 @@ function tidyName(n) {
 (() => {
   const inp = $('iNome'), box = $('catRes'); let res = [], sel = 0, t = 0;
   const show = () => {
-    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" data-alt="${CAT.imgUrls(r.p)[1]}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
+    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
     box.classList.toggle('on', res.length > 0 && document.activeElement === inp);
   };
   const pick = async r => {
