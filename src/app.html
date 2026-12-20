@@ -72,6 +72,15 @@ aside{width:360px;flex:none;background:#fff;border-right:1px solid #E5E1D6;overf
 .form{border:1px solid #E5E1D6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FBFAF6}
 .form input[type=text],textarea{padding:8px 10px;border:1px solid #DDD8CC;border-radius:9px;background:#fff;width:100%}
 textarea{resize:vertical;min-height:90px;font-size:12px}
+.cat-box{position:relative}
+.cat-res{position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid #DDD8CC;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:330px;overflow:auto;display:none}
+.cat-res.on{display:block}
+.cat-it{display:flex;gap:8px;align-items:center;padding:6px 8px;cursor:pointer;border-bottom:1px solid #F1EEE6}
+.cat-it:hover,.cat-it.sel{background:#FFF4E8}
+.cat-it img{width:38px;height:38px;object-fit:contain;flex:none;background:#fff;border-radius:6px}
+.cat-it b{display:block;font-size:12px;line-height:1.2}
+.cat-it span{font-size:11px;color:#8A8478}
+.prod .pt.busy{opacity:.45}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px 24px 30px;gap:12px;overflow:auto}
 .tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -163,6 +172,7 @@ textarea{resize:vertical;min-height:90px;font-size:12px}
         <div class="plist" id="plist"></div>
         <div class="form">
           <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="display:none;font-size:11.5px;color:#98928A;font-weight:700">cancelar</a></div>
+          <div class="cat-box"><input type="text" id="iBusca" placeholder="🔎 Buscar no banco de produtos (nome, marca ou código de barras)" autocomplete="off"><div class="cat-res" id="catRes"></div></div>
           <input type="text" id="iNome" placeholder="Nome do produto *">
           <input type="text" id="iUnid" placeholder="Peso / unidade (ex: 5kg · UND)">
           <div class="g2"><input type="text" id="iDe" placeholder="De (13,49)"><input type="text" id="iPor" placeholder="Por (9,99) *"></div>
@@ -176,8 +186,11 @@ textarea{resize:vertical;min-height:90px;font-size:12px}
           <summary style="cursor:pointer;font-weight:800;font-size:12px;color:#5A554B">Colar lista (planilha ou texto)</summary>
           <div class="form" style="margin-top:8px">
             <div class="hint">Uma linha por produto. Colunas separadas por TAB (copiado do Excel) ou ponto e vírgula:<br><b>Nome ; Unidade ; De ; Por</b> (ou só <b>Nome ; Por</b>)</div>
-            <textarea id="tPaste" placeholder="Arroz Tio João;5kg;27,90;22,99&#10;Feijão Camil;1kg;;7,49"></textarea>
+            <textarea id="tPaste" placeholder="Arroz Tio João;5kg;27,90;22,99&#10;Feijão Camil;1kg;;7,49&#10;7891000254912;29,90"></textarea>
+            <label class="chk"><input type="checkbox" id="cAutoFoto" checked> Puxar foto do banco de produtos automaticamente</label>
+            <div class="hint" id="catInfo"></div>
             <div class="btns"><button class="btn pri" id="bPaste">Adicionar lista</button><button class="btn" id="bClearProds">Apagar todos os produtos</button></div>
+            <button class="btn" id="bFotosBanco">Buscar fotos no banco para quem está sem foto</button>
           </div>
         </details>
       </div>
@@ -193,6 +206,7 @@ textarea{resize:vertical;min-height:90px;font-size:12px}
 <div class="toast" id="toast"></div>
 
 <script>const THEMES = __THEMES__;</script>
+<script>const CATALOGO = __CATALOGO__;</script>
 <script>
 'use strict';
 // =====================================================================
@@ -233,7 +247,7 @@ const S = {
 
 // ------------------------------------------------------------------ util
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
-function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 function readFile(f) { return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''); }
@@ -1006,7 +1020,7 @@ async function processPhoto(dataUrl, removeBg) {
 function prodRow(p, idx, pageOf) {
   return `<div class="prod ${S.editId === p.id ? 'ed' : ''}" data-id="${p.id}">
     <span class="pg" title="Página">P${pageOf[p.id] || 1}</span>
-    <div class="pt ${p.img ? '' : 'no'}" style="${p.img ? `background-image:url('${p.img}')` : ''}"></div>
+    <div class="pt ${p.img ? '' : 'no'} ${p._busy ? 'busy' : ''}" style="${p.img ? `background-image:url('${p.img}')` : ''}"></div>
     <div class="pn" data-act="edit"><b>${esc(p.nome)}</b><span>${p.de ? 'de ' + esc(p.de) + ' · ' : ''}por R$ ${esc(p.por)}</span></div>
     <button class="ib star ${p.dest ? 'on' : ''}" data-act="star" title="Destaque">★</button>
     <button class="ib" data-act="up" title="Subir">↑</button>
@@ -1055,7 +1069,7 @@ function renderSide() {
 }
 function fillForm(p) {
   $('iNome').value = p ? p.nome : ''; $('iUnid').value = p ? p.unid : ''; $('iDe').value = p ? p.de : ''; $('iPor').value = p ? p.por : '';
-  $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null;
+  $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null; S.form.ean = p ? p.ean : null;
 }
 
 // ---- eventos
@@ -1093,7 +1107,7 @@ $('bCancel').onclick = e => { e.preventDefault(); S.editId = null; fillForm(null
 $('bAdd').onclick = () => {
   const nome = $('iNome').value.trim(), por = $('iPor').value.trim();
   if (!nome || !parsePrice(por)) { toast('Preencha o nome e o preço "Por".'); return; }
-  const data = { nome, unid: $('iUnid').value.trim(), de: $('iDe').value.trim(), por, img: S.form.img, dest: $('iDest').checked };
+  const data = { nome, unid: $('iUnid').value.trim(), de: $('iDe').value.trim(), por, img: S.form.img, ean: S.form.ean || null, dest: $('iDest').checked };
   let id;
   if (S.editId) { const p = S.products.find(p => p.id === S.editId); Object.assign(p, data); id = p.id; S.editId = null; toast('Produto salvo'); }
   else { id = S.nextId++; S.products.push({ id, ...data }); toast('Produto adicionado'); }
@@ -1111,16 +1125,24 @@ async function addPhotos(files) {
 }
 $('fPhotos').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
 dropZone($('dropPhotos'), addPhotos);
-$('bPaste').onclick = () => {
-  const lines = $('tPaste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean); let n = 0;
+$('bPaste').onclick = async () => {
+  const lines = $('tPaste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean); let n = 0; const added = [];
   for (const l of lines) {
     const f = (l.includes('\t') ? l.split('\t') : l.split(';')).map(s => s.trim());
     let nome, unid = '', de = '', por;
     if (f.length >= 4) [nome, unid, de, por] = f; else if (f.length === 3) [nome, unid, por] = f; else if (f.length === 2) [nome, por] = f; else continue;
     if (!nome || !parsePrice(por)) continue;
-    S.products.push({ id: S.nextId++, nome, unid, de, por, img: null, dest: false }); n++;
+    const p = { id: S.nextId++, nome, unid, de, por, img: null, dest: false };
+    if (/^\d{8,14}$/.test(nome.replace(/\s/g, ''))) { const r = CAT.search(nome, 1)[0]; if (r) { p.nome = r.p.n; p._cat = r.p; } }
+    S.products.push(p); added.push(p); n++;
   }
-  $('tPaste').value = ''; render(); toast(n + ' produtos adicionados');
+  $('tPaste').value = ''; LAYOUT = paginate(); render(); toast(n + ' produtos adicionados' + ($('cAutoFoto').checked ? '. Buscando fotos no banco…' : ''));
+  if ($('cAutoFoto').checked && added.length) { const ok = await linkProducts(added); toast(`${ok} de ${added.length} produtos com foto do banco`); }
+};
+$('bFotosBanco').onclick = async () => {
+  const sem = S.products.filter(p => !p.img); if (!sem.length) { toast('Todos os produtos já têm foto'); return; }
+  toast('Buscando ' + sem.length + ' fotos no banco…'); const ok = await linkProducts(sem);
+  toast(`${ok} de ${sem.length} encontrados no banco. Os outros: use a busca 🔎 ao editar o produto.`);
 };
 $('bClearProds').onclick = () => { if (confirm('Apagar todos os produtos?')) { S.products = []; S.page = 0; render(); } };
 function dropZone(el, cb) {
@@ -1141,6 +1163,114 @@ function exportPage(i) {
 function slug(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'arte'; }
 $('bExp1').onclick = () => exportPage(S.page);
 $('bExpAll').onclick = async () => { for (let i = 0; i < LAYOUT.pages.length; i++) { await exportPage(i); await new Promise(r => setTimeout(r, 350)); } toast(LAYOUT.pages.length + ' páginas baixadas'); };
+
+// ---- banco de produtos (Open Food Facts): busca e vínculo automático da lista
+const CAT = (() => {
+  const P = (CATALOGO && CATALOGO.produtos) || [], N = P.length;
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/(\d)[,.](\d)/g, '$1.$2')
+    .replace(/(\d)\s*(kg|kgs|quilo|quilos)\b/g, '$1kg').replace(/(\d)\s*(g|gr|grs|grama|gramas)\b/g, '$1g')
+    .replace(/(\d)\s*(ml|mls)\b/g, '$1ml').replace(/(\d)\s*(l|lt|lts|litro|litros)\b/g, '$1l')
+    .replace(/(\d)\s*(un|und|unid|unidades?)\b/g, '$1un')
+    .replace(/[^a-z0-9.]+/g, ' ').trim();
+  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'sem', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
+  const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
+  let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
+  function build() {
+    if (idx) return; idx = new Map(); docLen = new Float32Array(N); byCode = new Map();
+    for (let i = 0; i < N; i++) {
+      const p = P[i]; byCode.set(p.c, i);
+      for (const t of toks(p.m)) if (!/\d/.test(t) && t.length > 2) (brandTok || (brandTok = new Set())).add(t);
+      for (const t of new Set(toks(p.n + ' ' + p.m + ' ' + p.q))) { let a = idx.get(t); if (!a) idx.set(t, a = []); a.push(i); }
+    }
+    vocab = [...idx.keys()].sort();
+  }
+  const idf = t => { const a = idx.get(t); return a ? Math.log(1 + N / a.length) : 0; };
+  function expand(t) {
+    // palavra exata, ou palavras do banco que começam com ela (refri -> refrigerante)
+    if (idx.has(t) && (t.length < 4 || /\d/.test(t))) return [t];
+    const out = idx.has(t) ? [t] : []; if (t.length < 3 || /\d/.test(t)) return out;
+    let lo = 0, hi = vocab.length; while (lo < hi) { const m = (lo + hi) >> 1; if (vocab[m] < t) lo = m + 1; else hi = m; }
+    for (let k = lo; k < vocab.length && vocab[k].startsWith(t) && out.length < 12; k++) if (vocab[k] !== t) out.push(vocab[k]);
+    return out;
+  }
+  function search(q, limit = 8) {
+    build(); q = String(q || '').trim(); if (!q) return [];
+    const digits = q.replace(/\D/g, '');
+    if (/^\d{8,14}$/.test(q.replace(/\s/g, ''))) { const i = byCode.get(digits) ?? byCode.get(digits.padStart(13, '0')); return i == null ? [] : [{ p: P[i], score: 1, cover: 1 }]; }
+    const qt = [...new Set(toks(q))]; if (!qt.length) return [];
+    const W = qt.map(t => Math.max(...expand(t).map(idf), Math.log(1 + N))); // palavra que não existe no banco (geralmente a marca) pesa o máximo
+    const tot = W.reduce((a, b) => a + b, 0), sc = new Map();
+    qt.forEach((t, j) => {
+      const seen = new Set();
+      for (const e of expand(t)) { const a = idx.get(e); if (!a || a.length > N * .5) continue; const w = e === t ? W[j] : W[j] * .85; for (const i of a) { if (seen.has(i)) continue; seen.add(i); sc.set(i, (sc.get(i) || 0) + w); } }
+    });
+    const qBrand = qt.filter(t => brandTok && brandTok.has(t));
+    const res = [];
+    for (const [i, v] of sc) {
+      // palavras do nome do produto que não estão na busca (ex.: "Fanta" quando pediram Coca-Cola) pesam contra
+      const p = P[i], nt = toks(p.n), qs = qt;
+      const miss = nt.filter(x => !qs.some(y => x === y || (y.length >= 3 && !/\d/.test(y) && x.startsWith(y)))).length;
+      const cover = v / tot, extra = nt.length ? miss / nt.length : 1;
+      // marca pedida e não encontrada no produto: Tirol ≠ Président
+      const all = new Set(toks(p.n + ' ' + p.m)), noBrand = qBrand.filter(b => !all.has(b)).length;
+      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand + .05 * (1 - i / N) });
+    }
+    res.sort((a, b) => b.score - a.score); return res.slice(0, limit);
+  }
+  // melhor produto para uma linha da lista; null se não tiver confiança
+  function match(nome, unid) {
+    const r = search(nome + ' ' + (unid || ''), 3); if (!r.length) return null;
+    return r[0].cover >= .8 && !r[0].noBrand && r[0].score >= .6 ? r[0].p : null; // na dúvida não vincula (melhor sem foto que foto errada)
+  }
+  const imgUrl = p => CATALOGO.img + p.i;
+  return { search, match, imgUrl, size: N };
+})();
+$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos. Pode colar só o código de barras no lugar do nome. Fotos: <a href="https://world.openfoodfacts.org" target="_blank">Open Food Facts</a> (CC BY-SA).` : '';
+async function photoFromCatalog(p) {
+  try { return await processPhoto(CAT.imgUrl(p), true); } catch (e) { return null; }
+}
+// liga cada produto da lista ao banco e baixa a foto (em segundo plano)
+async function linkProducts(list) {
+  let ok = 0;
+  const todo = list.map(prod => async () => {
+    const hit = prod._cat || CAT.match(prod.nome, prod.unid); delete prod._cat; if (!hit) return;
+    prod.ean = hit.c; if (!prod.unid && hit.q) prod.unid = hit.q;
+    prod._busy = true; render();
+    const img = await photoFromCatalog(hit); prod._busy = false;
+    if (img && !prod.img) { prod.img = img; ok++; }
+    LAYOUT = paginate(); render();
+  });
+  const run = async () => { while (todo.length) await todo.shift()(); };
+  await Promise.all([run(), run(), run(), run()]);
+  return ok;
+}
+// busca manual no formulário
+(() => {
+  const inp = $('iBusca'), box = $('catRes'); let res = [], sel = 0, t = 0;
+  const show = () => {
+    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p).replace('.400.jpg', '.100.jpg')}" alt=""><div><b>${esc(r.p.n)}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('') || (inp.value.trim() ? '<div class="cat-it"><span>Nada encontrado no banco</span></div>' : '');
+    box.classList.toggle('on', !!inp.value.trim() && document.activeElement === inp);
+  };
+  const pick = async r => {
+    box.classList.remove('on'); inp.value = '';
+    if (!$('iNome').value.trim()) $('iNome').value = r.p.n;
+    if (!$('iUnid').value.trim() && r.p.q) $('iUnid').value = r.p.q;
+    S.form.ean = r.p.c; toast('Baixando foto…');
+    const img = await photoFromCatalog(r.p);
+    if (img) { S.form.img = img; renderSide(); toast('Foto do banco aplicada'); } else toast('Não consegui baixar a foto (sem internet?)');
+  };
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res = CAT.search(inp.value, 10); sel = 0; show(); }, 120); });
+  inp.addEventListener('focus', () => { if (!inp.value.trim() && $('iNome').value.trim()) { inp.value = $('iNome').value.trim(); } res = CAT.search(inp.value, 10); show(); });
+  inp.addEventListener('blur', () => setTimeout(() => box.classList.remove('on'), 180));
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { sel = Math.min(res.length - 1, sel + 1); show(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); show(); e.preventDefault(); }
+    else if (e.key === 'Enter' && res[sel]) { pick(res[sel]); e.preventDefault(); }
+    else if (e.key === 'Escape') box.classList.remove('on');
+  });
+  box.addEventListener('mousedown', e => { const it = e.target.closest('.cat-it'); if (it && it.dataset.k) { e.preventDefault(); pick(res[+it.dataset.k]); } });
+})();
 
 // ---- salvar / abrir
 function snapshot(withBg) {
