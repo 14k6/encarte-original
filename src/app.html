@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Encarte Studio Pro</title>
 <style>
-@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,__ANTON__) format('woff2');}
-@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,__ARCHIVO__) format('woff2');}
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url(__ANTON__) format('woff2');}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;src:url(__ARCHIVO__) format('woff2');}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:#EFEEE9;font-family:'Archivo',system-ui,sans-serif;color:#1A1814;font-size:13px}
@@ -206,6 +206,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
     <span id="saveState" role="status"></span>
     <div class="grow"></div>
     <div class="hstat" id="hstat"></div>
+    <div id="cloudSlot"></div>
     <button class="hbtn" id="bSave" title="Baixa um arquivo .json com produtos e configurações">Salvar projeto</button>
     <label class="hbtn" title="Abre um projeto .json salvo">Abrir<input type="file" id="fOpen" accept=".json,application/json" hidden></label>
     <button class="hbtn" id="bExp1">Baixar página</button>
@@ -359,6 +360,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
   <div class="row"><span class="grow" id="summary" role="status"></span><button class="btn pri" id="applyBatch">Aplicar alterações</button></div>
 </dialog>
 
+<!--__SCRIPTS_ANTES__-->
 <script>const THEMES = __THEMES__;</script>
 <script>const CATALOGO = __CATALOGO__;</script>
 <script>
@@ -842,7 +844,7 @@ const IMG_CACHE = new Map();
 function prodImg(p) {
   if (!p.img) return null;
   let e = IMG_CACHE.get(p.img);
-  if (!e) { e = new Image(); e.onload = () => scheduleRender(); e.src = p.img; IMG_CACHE.set(p.img, e); }
+  if (!e) { e = new Image(); if (/^https?:/.test(p.img)) e.crossOrigin = 'anonymous'; e.onload = () => scheduleRender(); e.src = p.img; IMG_CACHE.set(p.img, e); }
   return e.complete && e.naturalWidth ? e : null;
 }
 function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -1777,7 +1779,7 @@ const CAT = (() => {
     return r[0].cover >= .8 && !r[0].noBrand && r[0].score >= .6 ? r[0].p : null; // na dúvida não vincula (melhor sem foto que foto errada)
   }
   // fotos: primeiro as do repositório (catalogo/imagens/<código>.jpg), depois o Open Food Facts
-  const GH = 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
+  const GH = (window.ENCARTE_CONFIG && window.ENCARTE_CONFIG.imgBase) || 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
   const imgUrls = p => [GH + p.c + '.jpg', CATALOGO.img + p.i];
   const imgUrl = p => imgUrls(p)[0];
   // corrige o nome digitado palavra por palavra usando o produto achado: "cocq cola" -> "Coca Cola", "joao" -> "João"
@@ -1979,6 +1981,7 @@ function save() {
       $('saveState').textContent = 'Sem salvamento automático. Use Salvar projeto.';
       $('saveState').className = 'warn';
     }
+    if (window.EncarteCloud) window.EncarteCloud.changed();
   }, 400);
 }
 async function restore(o) {
@@ -2019,7 +2022,8 @@ window.addEventListener('resize', scheduleRender);
   }
   useStore('Feed');
 })();
-window.__S = S; window.__api = { detect, render, paginate, layoutPage, magicWand, setBackground, exportPage };
+window.__S = S; window.__api = { snapshot, restore, detect, render, paginate, layoutPage, magicWand, setBackground, exportPage };
 </script>
+<!--__SCRIPTS_DEPOIS__-->
 </body>
 </html>

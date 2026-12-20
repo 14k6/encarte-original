@@ -54,6 +54,15 @@ As áreas podem ser arrastadas, redimensionadas, apagadas ou desenhadas à mão.
 - O trabalho fica salvo no navegador. "Salvar projeto" baixa um .json para abrir depois.
 
 ## Código
-- `src/app.html`: código da ferramenta (HTML + JS puro, sem dependências).
-- `src/build.py`: junta as artes de `assets/temas/` e as fontes de `src/fonts/` em `dist/encarte-studio-pro.html`. Rode `python3 src/build.py` (precisa de Python 3 + Pillow).
+- `src/app.html`: código do editor (HTML + JS puro, sem dependências).
+- `src/build.py`: versão offline. Junta artes, fontes e catálogo em `dist/encarte-studio-pro.html`. Rode `python3 src/build.py`.
+- `src/build_web.py`: versão site. Gera a pasta `site/` para o Cloudflare Pages, com login e encartes na nuvem quando `SUPABASE_URL` e `SUPABASE_ANON_KEY` estão definidos.
+- `web/`: arquivos do site (login e "Meus encartes" em `cloud.js`, biblioteca do Supabase em `vendor/`).
+- `assets/temas/temas.json`: lista de temas e formatos usada pelas duas versões.
+- `supabase/migrations/`: banco de dados, regras de acesso e endpoints.
+- `scripts/`: envio das fotos ao R2 e do catálogo ao banco.
+- `.github/workflows/`: publicação automática do site e carga dos dados.
 - `assets/algoritmo-grade-prototipo.js`: algoritmo do protótipo anterior, só para referência.
+
+## Plataforma no ar
+Passo a passo em [docs/COLOCAR-NO-AR.md](docs/COLOCAR-NO-AR.md).
