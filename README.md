@@ -1,6 +1,14 @@
-# Encarte Studio Pro · v2
+# Encarte Studio Pro
 
 Abra `dist/encarte-studio-pro.html` no Chrome ou Edge. Funciona offline, sem instalar nada.
+
+## Campanha da semana
+
+1. Em **Minha loja**, personalize o modelo com nome, logotipo, cor, título, validade e contato. A prévia alterna entre Feed e Story. Para projetos com outra arte, use **Usar modelo da loja** para aplicar a identidade.
+2. Em **Ofertas → Colar planilha**, cole do Excel ou separe com ponto e vírgula. São aceitas as colunas `Nome;Por`, `Nome;Unidade;Por` e `Nome;Unidade;De;Por`. Deixe o campo De vazio quando não houver preço anterior.
+3. Clique em **Conferir linhas**. Corrija erros na tabela e aplique a lista. **Atualizar e incluir** mantém os itens ausentes. **Substituir lista** remove os ausentes. Ambos reaproveitam foto e destaque quando existe uma única correspondência por nome e unidade na lista atual.
+4. Use **Revisar preços** para editar o lote. Preços precisam ser positivos. Quando informado, o preço anterior deve superar a oferta. Para milhares, escreva `1.234,56` ou `1234,56`.
+5. Baixe as páginas em PNG ou abra **Texto para WhatsApp** e copie a mensagem com todas as ofertas. Guarde o JSON em **Salvar projeto** para retomar a campanha.
 
 ## Como ele lê a arte
 1. Reduz a arte para 360 px de largura e descobre a **cor real do papel** da arte (o tom claro e neutro mais frequente: branco, gelo, creme).
