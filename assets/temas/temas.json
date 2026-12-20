@@ -1,0 +1,6 @@
+[
+  {"nome": "Copa de Ofertas", "cor": "#C1121F", "miniatura": "copa-feed.jpg", "formatos": {"Feed": "copa-feed.jpg", "Story": "copa-story.jpg", "Banner mobile": "copa-banner-mobile.jpg", "Banner site": "copa-banner-site.jpg"}},
+  {"nome": "Verdemar", "cor": "#1D4ED8", "miniatura": "verdemar-feed.jpg", "formatos": {"Feed": "verdemar-feed.jpg"}},
+  {"nome": "Saudáveis", "cor": "#0B7A3B", "miniatura": "saudaveis-feed.jpg", "formatos": {"Feed": "saudaveis-feed.jpg"}},
+  {"nome": "72H Bombásticas", "cor": "#E85D04", "miniatura": "72h-story.jpg", "formatos": {"Story": "72h-story.jpg"}}
+]

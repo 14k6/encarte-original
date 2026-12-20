@@ -1,0 +1,40 @@
+# Publica o site no Cloudflare Pages a cada mudança na main (ou pelo botão "Run workflow").
+# Segredos (Settings > Secrets and variables > Actions > Secrets): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Variáveis (mesma tela, aba Variables): SUPABASE_URL, SUPABASE_ANON_KEY, IMG_BASE e, opcional, CF_PAGES_PROJECT
+name: Publicar site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: publicar-site
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJETO: ${{ vars.CF_PAGES_PROJECT || 'encarte-studio' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/catalogo/imagens/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Montar o site
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          IMG_BASE: ${{ vars.IMG_BASE }}
+        run: python3 src/build_web.py site
+      - name: Enviar para o Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJETO" --production-branch=main 2>/dev/null || true
+          npx --yes wrangler@4 pages deploy site --project-name="$PROJETO" --branch=main --commit-dirty=true
+      - name: Aviso
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::Site montado, mas não publicado. Falta o segredo CLOUDFLARE_API_TOKEN."

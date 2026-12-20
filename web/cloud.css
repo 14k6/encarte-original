@@ -1,0 +1,25 @@
+/* janelas de login e "Meus encartes" */
+#cloudSlot{display:flex;gap:8px}
+dialog.nv{border:0;border-radius:14px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:Archivo,system-ui,sans-serif;color:#1A1814}
+dialog.nv::backdrop{background:rgba(16,46,41,.55)}
+.nv-form{position:relative;padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.nv-form h2{margin:0;font-size:20px}
+.nv-form p{margin:0;color:#5E5A52;font-size:13px;line-height:1.4}
+.nv-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+.nv-form input{font:inherit;font-size:14px;padding:9px 10px;border:1.5px solid #DDD8CC;border-radius:9px}
+.nv-form input:focus{outline:2px solid #08634E;outline-offset:1px}
+.nv-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.nv-acoes .btn{font-size:13px;padding:9px 12px}
+.nv-msg{font-size:13px;color:#B42318;min-height:1em}
+.nv-msg.ok{color:#08634E}
+.nv-x{position:absolute;top:10px;right:12px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#5E5A52}
+.nv-sub{font-size:12px!important}
+.nv-lista{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+.nv-item{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1.5px solid #EAE5DA;border-radius:10px}
+.nv-item.on{border-color:#08634E;background:#F2FAF6}
+.nv-nome{flex:1;min-width:0;display:flex;flex-direction:column}
+.nv-nome b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.nv-nome span{font-size:11px;color:#77726A}
+.nv-nome input{font-size:13px;padding:6px 8px}
+.btn.perigo{background:#B42318;border-color:#B42318;color:#fff}
+@media (max-width:700px){.nv-item{flex-wrap:wrap}.nv-nome{flex-basis:100%}}
