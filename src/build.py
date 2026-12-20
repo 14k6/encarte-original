@@ -14,5 +14,7 @@ themes=[
 s=open(D+'/app.html',encoding='utf-8').read()
 s=s.replace('__ANTON__',b64(F+'anton-latin.woff2')).replace('__ARCHIVO__',b64(F+'archivo-latin.woff2'))
 s=s.replace('__THEMES__',json.dumps(themes,ensure_ascii=False))
+cat=os.path.join(D,'..','catalogo','produtos.json')
+s=s.replace('__CATALOGO__',open(cat,encoding='utf-8').read() if os.path.exists(cat) else '{"produtos":[]}')
 out=sys.argv[1] if len(sys.argv)>1 else os.path.join(D,'..','dist','encarte-studio-pro.html')
 open(out,'w',encoding='utf-8').write(s); print(out,len(s))
