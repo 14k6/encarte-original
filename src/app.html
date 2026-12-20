@@ -79,7 +79,7 @@ textarea{resize:vertical;min-height:90px;font-size:12px}
 .cat-it img{width:38px;height:38px;object-fit:contain;flex:none;background:#fff;border-radius:6px}
 .cat-it b{display:block;font-size:12px;line-height:1.2}
 .cat-it span{font-size:11px;color:#8A8478}
-.prod .pt.busy{opacity:.45}
+.pt.busy{opacity:.45}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:14px 24px;gap:12px;overflow:auto}
 .tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -304,8 +304,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         </div>
         <div class="form" id="productForm" hidden>
           <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="font-size:12px;color:#625E55;font-weight:700">cancelar</a></div>
-          <div class="cat-box"><input type="text" id="iBusca" placeholder="🔎 Buscar no banco de produtos (nome, marca ou código de barras)" autocomplete="off"><div class="cat-res" id="catRes"></div></div>
-          <input type="text" id="iNome" placeholder="Nome do produto *">
+          <div class="cat-box"><input type="text" id="iNome" placeholder="Nome do produto * (digite e escolha do banco)" autocomplete="off"><div class="cat-res" id="catRes"></div></div>
           <input type="text" id="iUnid" placeholder="Peso / unidade (ex: 5kg · UND)">
           <div class="g2"><input type="text" id="iDe" inputmode="decimal" placeholder="De (13,49)"><input type="text" id="iPor" inputmode="decimal" placeholder="Por (9,99) *"></div>
           <label class="upl" id="uplProd" style="justify-content:flex-start;padding:8px"><span class="pt no" id="iImgPrev" style="width:34px;height:34px;border-radius:7px;border:1px dashed #CFC9BA;background:#fff center/contain no-repeat;flex:none"></span><span>Foto do produto</span><input type="file" id="fProd" accept="image/*" hidden></label>
@@ -1574,6 +1573,10 @@ function reviewDraft() {
     const de = parsePrice(clean.de);
     const discount = de ? Math.floor((de.valueInCents - parsePrice(clean.por).valueInCents) * 100 / de.valueInCents) : 0;
     status.textContent = importing ? (old ? 'Atualizar' : 'Novo') : 'OK';
+    if (importing && !old?.img && $('cAutoFoto').checked) {
+      const m = clean._cat || CAT.match(clean.nome, clean.unid);
+      if (m) { clean._cat = m; status.textContent += ' · 📷 ' + tidyName(m.n) + (m.q ? ' ' + m.q : ''); } else status.textContent += ' · sem foto no banco';
+    }
     if (discount) status.textContent += ' · −' + discount + '%';
     if (old) updated++;
     return { img: null, dest: false, ...old, ...clean };
@@ -1686,7 +1689,9 @@ const CAT = (() => {
     .replace(/(\d)\s*(ml|mls)\b/g, '$1ml').replace(/(\d)\s*(l|lt|lts|litro|litros)\b/g, '$1l')
     .replace(/(\d)\s*(un|und|unid|unidades?)\b/g, '$1un')
     .replace(/[^a-z0-9.]+/g, ' ').trim();
-  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'sem', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
+  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
+  const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida']);
+  const VARIANT = new Set(['zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'integral', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
   const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
   let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
   function build() {
@@ -1699,35 +1704,70 @@ const CAT = (() => {
     vocab = [...idx.keys()].sort();
   }
   const idf = t => { const a = idx.get(t); return a ? Math.log(1 + N / a.length) : 0; };
+  // distância de edição limitada (erro de digitação: cocq -> coca)
+  function near(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let best = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        cur[j] = v; if (v < best) best = v;
+      }
+      if (best > max) return false; prev = cur;
+    }
+    return prev[b.length] <= max;
+  }
+  const expCache = new Map();
   function expand(t) {
+    if (expCache.has(t)) return expCache.get(t);
+    let out;
     // palavra exata, ou palavras do banco que começam com ela (refri -> refrigerante)
-    if (idx.has(t) && (t.length < 4 || /\d/.test(t))) return [t];
-    const out = idx.has(t) ? [t] : []; if (t.length < 3 || /\d/.test(t)) return out;
-    let lo = 0, hi = vocab.length; while (lo < hi) { const m = (lo + hi) >> 1; if (vocab[m] < t) lo = m + 1; else hi = m; }
-    for (let k = lo; k < vocab.length && vocab[k].startsWith(t) && out.length < 12; k++) if (vocab[k] !== t) out.push(vocab[k]);
-    return out;
+    if (idx.has(t) && (t.length < 4 || /\d/.test(t))) out = [t];
+    else {
+      out = idx.has(t) ? [t] : [];
+      if (t.length >= 3 && !/\d/.test(t)) {
+        let lo = 0, hi = vocab.length; while (lo < hi) { const m = (lo + hi) >> 1; if (vocab[m] < t) lo = m + 1; else hi = m; }
+        for (let k = lo; k < vocab.length && vocab[k].startsWith(t) && out.length < 12; k++) if (vocab[k] !== t) out.push(vocab[k]);
+      }
+      // não achou: tenta corrigir erro de digitação (1 letra; 2 em palavras longas)
+      if (!out.length && t.length >= 4 && !/\d/.test(t)) {
+        const max = t.length >= 8 ? 2 : 1;
+        const cands = vocab.filter(v => v[0] === t[0] && !/\d/.test(v) && near(t, v, max) || (v.length === t.length && t.length >= 5 && near(t, v, 1)));
+        cands.sort((a, b) => (idx.get(b).length) - (idx.get(a).length));
+        out = cands.slice(0, 4);
+      }
+    }
+    expCache.set(t, out); return out;
   }
   function search(q, limit = 8) {
     build(); q = String(q || '').trim(); if (!q) return [];
     const digits = q.replace(/\D/g, '');
     if (/^\d{8,14}$/.test(q.replace(/\s/g, ''))) { const i = byCode.get(digits) ?? byCode.get(digits.padStart(13, '0')); return i == null ? [] : [{ p: P[i], score: 1, cover: 1 }]; }
     const qt = [...new Set(toks(q))]; if (!qt.length) return [];
-    const W = qt.map(t => Math.max(...expand(t).map(idf), Math.log(1 + N))); // palavra que não existe no banco (geralmente a marca) pesa o máximo
+    const W = qt.map(t => { const e = expand(t); return e.length && !idx.has(t) && !e.some(x => x.startsWith(t)) ? Math.max(...e.map(idf)) : Math.max(...e.map(idf), Math.log(1 + N)); }); // palavra que não existe no banco (geralmente a marca) pesa o máximo
     const tot = W.reduce((a, b) => a + b, 0), sc = new Map();
     qt.forEach((t, j) => {
       const seen = new Set();
       for (const e of expand(t)) { const a = idx.get(e); if (!a || a.length > N * .5) continue; const w = e === t ? W[j] : W[j] * .85; for (const i of a) { if (seen.has(i)) continue; seen.add(i); sc.set(i, (sc.get(i) || 0) + w); } }
     });
     const qBrand = qt.filter(t => brandTok && brandTok.has(t));
+    const qset = new Set(qt.flatMap(t => [t, ...expand(t)]));
     const res = [];
     for (const [i, v] of sc) {
       // palavras do nome do produto que não estão na busca (ex.: "Fanta" quando pediram Coca-Cola) pesam contra
-      const p = P[i], nt = toks(p.n), qs = qt;
-      const miss = nt.filter(x => !qs.some(y => x === y || (y.length >= 3 && !/\d/.test(y) && x.startsWith(y)))).length;
+      const p = P[i], nt = toks(p.n);
+      const missing = nt.filter(x => !qset.has(x) && !qt.some(y => y.length >= 3 && !/\d/.test(y) && x.startsWith(y)));
+      // palavras de versão (zero, light, kit…) que você não pediu pesam muito: "coca cola 2l" = a comum
+      const variant = missing.filter(x => VARIANT.has(x)).length;
+      const miss = missing.filter(x => !NEUTRAL.has(x) && !VARIANT.has(x) && !/\d/.test(x)).length;
       const cover = v / tot, extra = nt.length ? miss / nt.length : 1;
+      // peso/volume igual ao pedido ganha
+      const qNum = qt.filter(t => /^\d/.test(t)), pq = new Set(toks(p.q + ' ' + p.n));
+      const sizeOk = qNum.length ? (qNum.every(t => pq.has(t)) ? .06 : -.08) : 0;
       // marca pedida e não encontrada no produto: Tirol ≠ Président
       const all = new Set(toks(p.n + ' ' + p.m)), noBrand = qBrand.filter(b => !all.has(b)).length;
-      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand + .05 * (1 - i / N) });
+      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant + sizeOk + .05 * (1 - i / N) });
     }
     res.sort((a, b) => b.score - a.score); return res.slice(0, limit);
   }
@@ -1740,7 +1780,23 @@ const CAT = (() => {
   const GH = 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
   const imgUrls = p => [GH + p.c + '.jpg', CATALOGO.img + p.i];
   const imgUrl = p => imgUrls(p)[0];
-  return { search, match, imgUrl, imgUrls, size: N };
+  // corrige o nome digitado palavra por palavra usando o produto achado: "cocq cola" -> "Coca Cola", "joao" -> "João"
+  function fixName(nome, p) {
+    build();
+    const words = (p.n + ' ' + p.m).split(/[\s,/()-]+/).filter(Boolean);
+    const byNorm = new Map(); for (const w of words) { const k = norm(w); if (k && !byNorm.has(k)) byNorm.set(k, w); }
+    const out = nome.split(/(\s+)/).map(w => {
+      if (/^\s+$/.test(w) || /\d/.test(w)) return w;
+      const k = norm(w); if (!k) return w;
+      let rep = byNorm.get(k);
+      if (!rep && !idx.has(k)) { const fx = expand(k).find(x => byNorm.has(x)); if (fx) rep = byNorm.get(fx); }
+      if (!rep) return w;
+      // mantém o estilo de caixa do produto, mas sem GRITAR
+      return rep === rep.toUpperCase() && rep.length > 3 ? rep.charAt(0) + rep.slice(1).toLowerCase() : rep;
+    }).join('');
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  return { search, match, imgUrl, imgUrls, fixName, size: N };
 })();
 $('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos. Pode colar só o código de barras no lugar do nome. Fotos: <a href="https://world.openfoodfacts.org" target="_blank">Open Food Facts</a> (CC BY-SA).` : '';
 async function photoFromCatalog(p) {
@@ -1752,7 +1808,7 @@ async function linkProducts(list) {
   let ok = 0;
   const todo = list.map(prod => async () => {
     const hit = prod._cat || CAT.match(prod.nome, prod.unid); delete prod._cat; if (!hit) return;
-    prod.ean = hit.c; if (!prod.unid && hit.q) prod.unid = hit.q;
+    prod.ean = hit.c; prod.nome = CAT.fixName(prod.nome, hit); if (!prod.unid && hit.q) prod.unid = hit.q;
     prod._busy = true; render();
     const img = await photoFromCatalog(hit); prod._busy = false;
     if (img && !prod.img) { prod.img = img; ok++; }
@@ -1762,33 +1818,43 @@ async function linkProducts(list) {
   await Promise.all([run(), run(), run(), run()]);
   return ok;
 }
-// busca manual no formulário
+// nome do produto com sugestões do banco enquanto digita
+function tidyName(n) {
+  n = n.replace(/\b\d{8,14}\b/g, '').replace(/\s+/g, ' ').trim();
+  const letters = n.replace(/[^A-Za-zÀ-ú]/g, ''), up = letters.replace(/[^A-ZÀ-Ý]/g, '').length;
+  if (letters.length && up / letters.length > .6 || n === n.toLowerCase()) {
+    const small = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'sem', 'em', 'para', 'a', 'o']);
+    n = n.toLowerCase().split(' ').map((w, i) => i && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    n = n.replace(/(\d)(Kg|G|Ml|L|Lt|Un)\b/g, (m, d, u) => d + u.toLowerCase());
+  }
+  return n;
+}
 (() => {
-  const inp = $('iBusca'), box = $('catRes'); let res = [], sel = 0, t = 0;
+  const inp = $('iNome'), box = $('catRes'); let res = [], sel = 0, t = 0;
   const show = () => {
-    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" data-alt="${CAT.imgUrls(r.p)[1]}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}" alt=""><div><b>${esc(r.p.n)}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('') || (inp.value.trim() ? '<div class="cat-it"><span>Nada encontrado no banco</span></div>' : '');
-    box.classList.toggle('on', !!inp.value.trim() && document.activeElement === inp);
+    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" data-alt="${CAT.imgUrls(r.p)[1]}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
+    box.classList.toggle('on', res.length > 0 && document.activeElement === inp);
   };
   const pick = async r => {
-    box.classList.remove('on'); inp.value = '';
-    if (!$('iNome').value.trim()) $('iNome').value = r.p.n;
-    if (!$('iUnid').value.trim() && r.p.q) $('iUnid').value = r.p.q;
-    S.form.ean = r.p.c; toast('Baixando foto…');
-    const img = await photoFromCatalog(r.p);
-    if (img) { S.form.img = img; renderSide(); toast('Foto do banco aplicada'); } else toast('Não consegui baixar a foto (sem internet?)');
+    box.classList.remove('on'); res = [];
+    inp.value = tidyName(r.p.n);
+    if (r.p.q) $('iUnid').value = r.p.q;
+    S.form.ean = r.p.c; $('iImgPrev').classList.add('busy');
+    const img = await photoFromCatalog(r.p); $('iImgPrev').classList.remove('busy');
+    if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); } else toast('Não consegui baixar a foto (sem internet?)');
+    $('iPor').focus();
   };
-  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res = CAT.search(inp.value, 10); sel = 0; show(); }, 120); });
-  inp.addEventListener('focus', () => { if (!inp.value.trim() && $('iNome').value.trim()) { inp.value = $('iNome').value.trim(); } res = CAT.search(inp.value, 10); show(); });
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res = inp.value.trim().length >= 3 ? CAT.search(inp.value, 8) : []; sel = 0; show(); }, 110); });
   inp.addEventListener('blur', () => setTimeout(() => box.classList.remove('on'), 180));
   inp.addEventListener('keydown', e => {
+    if (!box.classList.contains('on')) return;
     if (e.key === 'ArrowDown') { sel = Math.min(res.length - 1, sel + 1); show(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); show(); e.preventDefault(); }
-    else if (e.key === 'Enter' && res[sel]) { pick(res[sel]); e.preventDefault(); }
+    else if ((e.key === 'Enter' || e.key === 'Tab') && res[sel]) { pick(res[sel]); e.preventDefault(); }
     else if (e.key === 'Escape') box.classList.remove('on');
   });
   box.addEventListener('mousedown', e => { const it = e.target.closest('.cat-it'); if (it && it.dataset.k) { e.preventDefault(); pick(res[+it.dataset.k]); } });
 })();
-
 $('bFotosBanco').onclick = async () => {
   const sem = S.products.filter(p => !p.img); if (!sem.length) { toast('Todos os produtos já têm foto'); return; }
   toast('Buscando ' + sem.length + ' fotos no banco…'); const ok = await linkProducts(sem);
