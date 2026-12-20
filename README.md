@@ -2,6 +2,14 @@
 
 Abra `dist/encarte-studio-pro.html` no Chrome ou Edge. Funciona offline, sem instalar nada.
 
+## Como começa
+
+Na primeira vez, a ferramenta abre pedindo a arte do encarte: escolha a imagem, arraste o arquivo ou cole com Ctrl+V. Ela encontra as áreas livres e já diagrama. Também dá para começar com uma das artes prontas ou com o modelo da loja, sem arte.
+
+O trabalho fica salvo sozinho no navegador (IndexedDB), com arte e fotos, sem o limite de 5 MB do armazenamento antigo. Para levar para outro computador, use **Salvar projeto**.
+
+Quando os produtos passam de uma página, eles são divididos por igual: 13 itens com 12 por página viram 7 + 6, e não 12 + 1.
+
 ## Campanha da semana
 
 1. Em **Minha loja**, personalize o modelo com nome, logotipo, cor, título, validade e contato. A prévia alterna entre Feed e Story. Para projetos com outra arte, use **Usar modelo da loja** para aplicar a identidade.

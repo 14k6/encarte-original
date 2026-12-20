@@ -157,6 +157,15 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
   #pasteBox textarea{min-height:55px;height:65px}
 }
 #ov{touch-action:none}
+#startScreen{width:min(560px,100%);margin:auto;display:flex;flex-direction:column;gap:14px}
+#startDrop{flex-direction:column;gap:10px;padding:44px 24px;border-width:2px;border-radius:16px;background:#fff}
+#startDrop b{font-size:22px;color:#143C32}
+#startDrop span:not(.btn){font-size:14px;font-weight:600;color:#625E55}
+#startDrop .btn{font-size:14px;padding:11px 18px}
+#startDrop small{font-weight:600;color:#726D63}
+#startThemes{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+#startStore{align-self:center}
+.stage.starting>:not(#startScreen){display:none!important}
 #ov.fixed{cursor:default;touch-action:auto}
 #message{max-width:540px}
 #messageText{height:45dvh;line-height:1.5;font-size:14px}
@@ -205,9 +214,9 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
   <main>
     <aside>
       <nav id="nav" aria-label="Editor">
-        <button data-panel="offers" aria-pressed="true">Ofertas</button>
+        <button data-panel="art" aria-pressed="true">Arte e layout</button>
+        <button data-panel="offers" aria-pressed="false">Ofertas</button>
         <button data-panel="store" aria-pressed="false">Minha loja</button>
-        <button data-panel="art" aria-pressed="false">Arte e layout</button>
       </nav>
       <div class="panel" id="store" hidden>
         <div class="sec">
@@ -233,7 +242,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           </div>
         </div>
       </div>
-      <div class="panel" id="art" hidden>
+      <div class="panel" id="art">
       <!-- 1. ARTE -->
       <div class="sec">
         <div class="st">Arte de fundo</div>
@@ -279,7 +288,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
       </div>
 
       </div>
-      <div class="panel" id="offers">
+      <div class="panel" id="offers" hidden>
         <div class="sec">
           <div class="row"><h2 class="grow">Ofertas</h2><button class="btn" id="bClearProds">Limpar lista</button></div>
           <div class="status warn" id="sampleNotice">Ao adicionar ou editar um produto, você substitui os exemplos.</div>
@@ -307,6 +316,18 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
     </aside>
 
     <section class="stage">
+      <div id="startScreen" hidden>
+        <label class="upl" id="startDrop">
+          <b>Suba a arte do encarte</b>
+          <span>A ferramenta encontra as áreas livres e já diagrama os produtos.</span>
+          <span class="btn pri">Escolher imagem</span>
+          <small>ou arraste o arquivo para cá, ou cole com Ctrl+V</small>
+          <input type="file" id="fStart" accept="image/*" hidden>
+        </label>
+        <div class="sub">OU COMECE COM UMA ARTE PRONTA</div>
+        <div class="themes" id="startThemes"></div>
+        <button class="btn" id="startStore">Usar o modelo da loja, sem arte</button>
+      </div>
       <div class="row" id="previewBar"><div class="chips" id="previewFormats"></div><span class="grow"></span><span id="size"></span></div>
       <div class="tabs" id="tabs"></div>
       <div id="wrap"><canvas id="cv"></canvas><div id="ov"></div></div>
@@ -377,7 +398,7 @@ const SAMPLE = [
 
 const STORE_DEFAULT = { storeName: '', headline: '', contact: '', start: '', end: '', storeColor: '#075641', logo: null };
 const S = {
-  branded: true, store: { ...STORE_DEFAULT }, demo: true,
+  branded: false, store: { ...STORE_DEFAULT }, demo: true,
   themeIdx: 0, fmtKey: 'Feed',
   bgSrc: null, bgLabel: '', bgW: 1080, bgH: 1350, custom: false,
   det: { mode: 'auto', sens: 50, color: '#ffffff', tol: 45, margin: 2 },
@@ -807,18 +828,31 @@ function layoutPage(items, g, capInfo) {
   }
   return out;
 }
-function paginate() {
-  const g = geom(), capInfo = pageCapacity(g);
-  if (!S.zones.length) return { pages: [S.products], g, capInfo };
+function fillPages(limit, g, capInfo) {
   const pages = []; let cur = [], curSlots = 0;
   for (const p of S.products) {
     const s = slotsOf(p);
-    if (cur.length && (curSlots + s > capInfo.total || !layoutPage([...cur, p], g, capInfo))) {
+    if (cur.length && (curSlots + s > limit || !layoutPage([...cur, p], g, capInfo))) {
       pages.push(cur); cur = []; curSlots = 0;
     }
     cur.push(p); curSlots += s;
   }
   if (cur.length || !pages.length) pages.push(cur);
+  return pages;
+}
+function paginate() {
+  const g = geom(), capInfo = pageCapacity(g);
+  if (!S.zones.length) return { pages: [S.products], g, capInfo };
+  let pages = fillPages(capInfo.total, g, capInfo);
+  // equilibra: com 13 itens e 12 por página sai 7 + 6, não 12 + 1.
+  // Só aceita se não criar página a mais (destaques podem atrapalhar o encaixe).
+  if (pages.length > 1) {
+    const slots = S.products.reduce((a, p) => a + slotsOf(p), 0);
+    for (let limit = Math.ceil(slots / pages.length); limit < capInfo.total; limit++) {
+      const even = fillPages(limit, g, capInfo);
+      if (even.length === pages.length) { pages = even; break; }
+    }
+  }
   return { pages, g, capInfo };
 }
 
@@ -1035,7 +1069,7 @@ function render() {
   const capTxt = capInfo.total + ' itens/página';
   $('hstat').textContent = `${S.products.length} produto${S.products.length === 1 ? '' : 's'} · ${pages.length} página${pages.length > 1 ? 's' : ''}`;
   let st;
-  if (!BG_IMG) st = `<div class="status warn">Carregando arte…</div>`;
+  if (!BG_IMG) st = $('startScreen').hidden ? `<div class="status warn">Carregando arte…</div>` : `<div class="status warn">Suba uma arte para começar.<small>A ferramenta encontra as áreas livres sozinha.</small></div>`;
   else if (S.detInfo === 'fallback') st = `<div class="status warn">Não achei área clara nesta arte.<small>Usei o miolo da arte. Tente a "Varinha" (clique na área) ou "Cor escolhida".</small></div>`;
   else if (!zc) st = `<div class="status warn">Nenhuma área marcada.<small>Arraste sobre a arte onde vão os produtos. O sistema encaixa a seleção na borda da área livre.</small></div>`;
   else if (S.detInfo === 'ok' && S.detConf < 45) st = `<div class="status warn">${esc(S.bgLabel)}: achei ${zc} área${zc > 1 ? 's' : ''}, mas com pouca certeza (${S.detConf}%).<small>Confira as áreas em rosa. Se estiver errado, arraste sobre a arte onde vão os produtos.</small></div>`;
@@ -1223,6 +1257,7 @@ function drawStore(c) {
 }
 
 function useStore(format) {
+  showStart(false);
   S.branded = true;
   S.custom = false;
   S.bgSrc = null;
@@ -1238,6 +1273,14 @@ function useStore(format) {
   render();
 }
 
+function showStart(on) {
+  document.querySelector('.stage').classList.toggle('starting', on);
+  $('startScreen').hidden = !on;
+  if (on) $('startThemes').innerHTML = THEMES.map((t, i) => `<button class="theme" data-i="${i}"><div class="th" style="background-image:url('${t.thumb}')"></div><div><b>${esc(t.nome)}</b><span>${Object.keys(t.formatos).join(' · ')}</span></div></button>`).join('');
+}
+$('startThemes').onclick = e => { const t = e.target.closest('.theme'); if (t) pickTheme(+t.dataset.i); };
+$('startStore').onclick = () => { useStore('Feed'); showPanel('store'); };
+$('fStart').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; setBackground(await readFile(f), f.name.replace(/\.[^.]+$/, ''), true); };
 function showPanel(id) {
   for (const button of $('nav').children) {
     const active = button.dataset.panel === id;
@@ -1267,6 +1310,7 @@ $('removeLogo').onclick = () => { S.store.logo = null; render(); };
 
 // ---- carregar arte
 async function setBackground(src, label, custom) {
+  showStart(false);
   S.branded = false;
   S.showZones = true;
   HIST.length = 0;
@@ -1764,12 +1808,37 @@ function snapshot() {
   if (S.custom) { o.bgSrc = S.bgSrc; o.bgLabel = S.bgLabel; }
   return o;
 }
-let saveT = 0;
+// Salvamento automático no IndexedDB do navegador: guarda arte e fotos sem o limite de ~5 MB do localStorage.
+const DB = { name: 'encarte-studio-pro', store: 'projeto', key: 'atual' };
+let dbP = null;
+function openDb() {
+  if (!dbP) dbP = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('sem IndexedDB'));
+    const r = indexedDB.open(DB.name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(DB.store);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function dbDo(mode, fn) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(DB.store, mode), req = fn(tx.objectStore(DB.store));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+const dbGet = () => dbDo('readonly', st => st.get(DB.key));
+const dbSet = v => dbDo('readwrite', st => st.put(v, DB.key));
+let saveT = 0, started = false;
 function save() {
+  if (!started || !$('startScreen').hidden) return;
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
+  saveT = setTimeout(async () => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(snapshot()));
+      await dbSet(snapshot());
+      try { localStorage.removeItem(STORE_KEY); } catch { }
       $('saveState').textContent = 'Salvo no navegador';
       $('saveState').className = '';
     } catch {
@@ -1810,11 +1879,18 @@ window.addEventListener('resize', scheduleRender);
 // ---- início
 (async () => {
   await document.fonts.load('400 40px Anton'); await document.fonts.load('800 40px Archivo');
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { }
+  // projeto salvo: primeiro o IndexedDB; se não houver, o formato antigo (localStorage)
+  let saved = null;
+  try { saved = await dbGet(); } catch { }
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { } }
+  started = true;
   if (saved) {
-    try { await restore(saved); return; } catch { toast('Falha ao recuperar projeto local'); }
+    try { await restore(saved); if (!S.branded) showPanel('art'); else showPanel('offers'); return; } catch { toast('Falha ao recuperar projeto local'); }
   }
-  useStore('Feed');
+  // primeira vez: abre direto em "suba sua arte"
+  showStart(true);
+  render();
+  showPanel('art');
 })();
 window.__S = S; window.__api = { detect, render, paginate, layoutPage, magicWand, setBackground, exportPage };
 </script>
