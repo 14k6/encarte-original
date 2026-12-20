@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encarte Studio Pro</title>
+<style>
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,__ANTON__) format('woff2');}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,__ARCHIVO__) format('woff2');}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#F2F0EA;font-family:'Archivo',system-ui,sans-serif;color:#1A1814;font-size:13px}
+button,input,select,textarea{font-family:inherit;font-size:13px;color:inherit}
+#app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{height:56px;background:#1A1814;display:flex;align-items:center;gap:12px;padding:0 18px;flex:none;color:#fff}
+.logo{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px}
+.brand{font-weight:800;font-size:16px}
+.ver{font-size:11px;font-weight:700;background:#3A362E;padding:3px 8px;border-radius:99px}
+.grow{flex:1}
+.hstat{color:#B8B2A4;font-weight:600}
+.hbtn{background:#3A362E;color:#F2F0EA;border:0;font-weight:700;padding:9px 13px;border-radius:9px;cursor:pointer}
+.hbtn:hover{background:#4A453B}
+.hbtn.pri{background:var(--accent);color:#fff}
+.hbtn.pri:hover{filter:brightness(1.1)}
+main{flex:1;display:flex;min-height:0}
+aside{width:360px;flex:none;background:#fff;border-right:1px solid #E5E1D6;overflow-y:auto;padding:18px 18px 60px;display:flex;flex-direction:column;gap:22px}
+.sec{display:flex;flex-direction:column;gap:9px}
+.st{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#98928A;text-transform:uppercase}
+.sub{font-size:11px;font-weight:800;letter-spacing:1px;color:#98928A;margin-top:4px}
+.hint{font-size:11.5px;color:#98928A;line-height:1.4}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.theme{cursor:pointer;border:2px solid #EDEAE0;border-radius:11px;padding:7px 8px;display:flex;align-items:center;gap:8px;background:#fff}
+.theme.on{border-color:var(--accent);background:#FDF6F4}
+.theme .th{width:30px;height:30px;border-radius:7px;background-size:cover;background-position:top center;flex:none}
+.theme b{font-size:12px;font-weight:800;display:block;line-height:1.15}
+.theme span{font-size:10.5px;color:#98928A;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{cursor:pointer;padding:6px 11px;border-radius:99px;font-size:12px;font-weight:800;background:#fff;color:#1A1814;border:1.5px solid #DDD8CC;user-select:none}
+.chip.on{background:#1A1814;color:#fff;border-color:#1A1814}
+.upl{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed #C9C3B4;border-radius:10px;padding:10px;cursor:pointer;font-size:12.5px;font-weight:700;color:#7A7468;background:#FBFAF6;text-align:center}
+.upl:hover{border-color:#98928A}
+.upl.drag{border-color:var(--accent);background:#FDF6F4}
+.status{border-radius:10px;padding:9px 11px;font-size:12px;font-weight:700;line-height:1.4}
+.status.ok{background:#EEF7EE;border:1px solid #BFDCBF;color:#2A6B2A}
+.status.warn{background:#FFF7DF;border:1px solid #EBD9A0;color:#8A6D1A}
+.status small{display:block;font-weight:600;color:inherit;opacity:.85;font-size:11.5px}
+.row{display:flex;align-items:center;gap:8px}
+.row label{font-size:12px;font-weight:700;color:#5A554B;min-width:92px}
+.row input[type=range]{flex:1;accent-color:var(--accent)}
+.row output{font-size:11.5px;color:#98928A;font-weight:700;width:34px;text-align:right}
+.btn{cursor:pointer;border:1.5px solid #DDD8CC;background:#fff;border-radius:9px;padding:7px 10px;font-weight:700;font-size:12px}
+.btn:hover{border-color:#98928A}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.on{background:#1A1814;color:#fff;border-color:#1A1814}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.chk{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#5A554B;cursor:pointer}
+.chk input{accent-color:var(--accent)}
+.plist{display:flex;flex-direction:column;gap:5px}
+.prod{display:flex;align-items:center;gap:8px;border:1.5px solid #EDEAE0;border-radius:10px;padding:6px 7px;background:#fff}
+.prod.ed{border-color:var(--accent);background:#FDF6F4}
+.prod .pt{width:36px;height:36px;border-radius:7px;background:#F6F4EE center/contain no-repeat;flex:none;border:1px solid #EDEAE0}
+.prod .pt.no{border:1px dashed #CFC9BA;background:#F1EEE5}
+.prod .pn{flex:1;min-width:0;cursor:pointer}
+.prod .pn b{font-size:12.5px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod .pn span{font-size:11.5px;color:#98928A;font-weight:600}
+.ib{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#B8B2A4;cursor:pointer;font-weight:800;flex:none;border:0;background:none;padding:0}
+.ib:hover{background:#F2F0EA;color:#1A1814}
+.ib.del:hover{background:#F6E9E9;color:#B44}
+.ib.star.on{color:#E8A400}
+.pg{font-size:10px;font-weight:800;color:#B8B2A4;width:22px;text-align:center;flex:none}
+.form{border:1px solid #E5E1D6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FBFAF6}
+.form input[type=text],textarea{padding:8px 10px;border:1px solid #DDD8CC;border-radius:9px;background:#fff;width:100%}
+textarea{resize:vertical;min-height:90px;font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px 24px 30px;gap:12px;overflow:auto}
+.tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.tab{cursor:pointer;padding:7px 13px;border-radius:99px;font-size:12.5px;font-weight:800;background:#fff;border:1.5px solid #DDD8CC}
+.tab.on{background:#1A1814;color:#fff;border-color:#1A1814}
+.tab i{font-style:normal;font-weight:600;opacity:.7}
+#wrap{position:relative;flex:none;box-shadow:0 10px 40px rgba(26,24,20,.18);border-radius:4px;background:#fff}
+#cv{display:block;width:100%;height:100%;border-radius:4px}
+#ov{position:absolute;inset:0}
+#ov.pick{cursor:crosshair}
+.zone{position:absolute;border:2.5px dashed #FF3B6B;border-radius:10px;cursor:move;background:rgba(255,59,107,.04)}
+.zone.draw{border-style:solid;background:rgba(255,59,107,.12)}
+#ov .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1A1814;color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#ov{cursor:crosshair}
+.zone .zl{position:absolute;top:-12px;left:12px;background:#FF3B6B;color:#fff;font-weight:800;font-size:11px;padding:2px 9px;border-radius:99px;white-space:nowrap;letter-spacing:.4px}
+.zone .zx{position:absolute;top:-11px;right:10px;width:22px;height:22px;border-radius:99px;background:#1A1814;color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.zone .h{position:absolute;width:14px;height:14px;background:#fff;border:2.5px solid #FF3B6B;border-radius:4px}
+.h.nw{left:-8px;top:-8px;cursor:nwse-resize}.h.ne{right:-8px;top:-8px;cursor:nesw-resize}
+.h.sw{left:-8px;bottom:-8px;cursor:nesw-resize}.h.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+.legend{font-size:12.5px;color:#7A7468;max-width:640px;text-align:center;line-height:1.5}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1A1814;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.sw{width:30px;height:30px;border:1.5px solid #DDD8CC;border-radius:8px;padding:0;cursor:pointer;background:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" id="logo">E</div>
+    <div class="brand">Encarte Studio Pro</div>
+    <div class="ver">v2 · leitura inteligente da arte</div>
+    <div class="grow"></div>
+    <div class="hstat" id="hstat"></div>
+    <button class="hbtn" id="bSave" title="Baixa um arquivo .json com produtos e configurações">Salvar projeto</button>
+    <label class="hbtn" title="Abre um projeto .json salvo">Abrir<input type="file" id="fOpen" accept=".json,application/json" hidden></label>
+    <button class="hbtn" id="bExp1">Baixar página</button>
+    <button class="hbtn pri" id="bExpAll">Baixar todas</button>
+  </header>
+  <main>
+    <aside>
+      <!-- 1. ARTE -->
+      <div class="sec">
+        <div class="st">1 · Arte de fundo</div>
+        <div class="themes" id="themes"></div>
+        <div class="sub">PEÇA</div>
+        <div class="chips" id="fmts"></div>
+        <label class="upl" id="uplBg">⬆ Subir sua arte (ou arraste / Ctrl+V)<input type="file" id="fBg" accept="image/*" hidden></label>
+      </div>
+
+      <!-- 2. AREAS -->
+      <div class="sec">
+        <div class="st">2 · Áreas livres (onde vão os itens)</div>
+        <div id="detStatus"></div>
+        <div class="sub">COMO ENCONTRAR</div>
+        <div class="chips" id="detModes"></div>
+        <div class="hint" id="detHint"></div>
+        <div class="row" id="rowSens"><label>Sensibilidade</label><input type="range" id="sens" min="0" max="100"><output id="oSens"></output></div>
+        <div class="row" id="rowCor" style="display:none"><label>Cor da área</label><input type="color" class="sw" id="detColor"><button class="btn" id="bPickColor">Conta-gotas</button><span class="grow"></span></div>
+        <div class="row"><label>Margem segura</label><input type="range" id="marg" min="0" max="8" step="0.5"><output id="oMarg"></output></div>
+        <div class="btns">
+          <button class="btn" id="bRedetect">↻ Detectar de novo</button>
+          <button class="btn" id="bAddZone">+ Área manual</button>
+          <button class="btn" id="bClearZones">Limpar áreas</button>
+        </div>
+        <div class="hint"><b>Selecionar à mão:</b> arraste sobre a arte. A seleção encaixa sozinha na borda da área livre. Ctrl+Z desfaz.</div>
+        <label class="chk"><input type="checkbox" id="cShowZones"> Mostrar e editar áreas</label>
+        <label class="chk"><input type="checkbox" id="cShowMask"> Mostrar o que o sistema leu como livre</label>
+      </div>
+
+      <!-- 3. DIAGRAMACAO -->
+      <div class="sec">
+        <div class="st">3 · Diagramação</div>
+        <div class="sub">TAMANHO DOS ITENS</div>
+        <div class="chips" id="dens"></div>
+        <div class="row"><label>Itens por página</label><input type="range" id="perPage" min="0" max="30"><output id="oPer"></output></div>
+        <div class="sub">CARTÃO</div>
+        <div class="chips" id="cardStyles"></div>
+        <div class="sub">PREÇO</div>
+        <div class="chips" id="priceStyles"></div>
+        <div class="row"><label>Cor de destaque</label><input type="color" class="sw" id="accent"><button class="btn" id="bAutoColor" title="Lê a cor predominante da arte">Pegar da arte</button></div>
+        <div class="sub">QUANDO SOBRA ESPAÇO</div>
+        <div class="chips" id="fills"></div>
+      </div>
+
+      <!-- 4. PRODUTOS -->
+      <div class="sec">
+        <div class="st">4 · Produtos</div>
+        <div class="hint">★ = destaque (ocupa espaço de 4 itens). Clique no nome para editar. Setas mudam a ordem.</div>
+        <div class="plist" id="plist"></div>
+        <div class="form">
+          <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="display:none;font-size:11.5px;color:#98928A;font-weight:700">cancelar</a></div>
+          <input type="text" id="iNome" placeholder="Nome do produto *">
+          <input type="text" id="iUnid" placeholder="Peso / unidade (ex: 5kg · UND)">
+          <div class="g2"><input type="text" id="iDe" placeholder="De (13,49)"><input type="text" id="iPor" placeholder="Por (9,99) *"></div>
+          <label class="upl" id="uplProd" style="justify-content:flex-start;padding:8px"><span class="pt no" id="iImgPrev" style="width:34px;height:34px;border-radius:7px;border:1px dashed #CFC9BA;background:#fff center/contain no-repeat;flex:none"></span><span>Foto do produto</span><input type="file" id="fProd" accept="image/*" hidden></label>
+          <label class="chk"><input type="checkbox" id="cRmBg" checked> Tirar fundo branco da foto automaticamente</label>
+          <label class="chk"><input type="checkbox" id="iDest"> Produto em destaque ★</label>
+          <button class="btn pri" id="bAdd" style="padding:10px">Adicionar</button>
+        </div>
+        <label class="upl" id="dropPhotos">📷 Arraste várias fotos aqui (cria 1 produto por foto)<input type="file" id="fPhotos" accept="image/*" multiple hidden></label>
+        <details>
+          <summary style="cursor:pointer;font-weight:800;font-size:12px;color:#5A554B">Colar lista (planilha ou texto)</summary>
+          <div class="form" style="margin-top:8px">
+            <div class="hint">Uma linha por produto. Colunas separadas por TAB (copiado do Excel) ou ponto e vírgula:<br><b>Nome ; Unidade ; De ; Por</b> (ou só <b>Nome ; Por</b>)</div>
+            <textarea id="tPaste" placeholder="Arroz Tio João;5kg;27,90;22,99&#10;Feijão Camil;1kg;;7,49"></textarea>
+            <div class="btns"><button class="btn pri" id="bPaste">Adicionar lista</button><button class="btn" id="bClearProds">Apagar todos os produtos</button></div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="tabs" id="tabs"></div>
+      <div id="wrap"><canvas id="cv"></canvas><div id="ov"></div></div>
+      <div class="legend" id="legend"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>const THEMES = __THEMES__;</script>
+<script>
+'use strict';
+// =====================================================================
+// Encarte Studio Pro — v1
+// 1) lê a arte e encontra as áreas livres (várias, formas irregulares)
+// 2) calcula quantos itens cabem legíveis em cada área
+// 3) diagrama, pagina o excedente e exporta PNG no tamanho real
+// =====================================================================
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const STORE_KEY = 'encarte-studio-pro-v1';
+
+const SAMPLE = [
+  ['Arroz Parboilizado Catarinão', '5kg · UND', '12,99', '9,98'],
+  ['Refrigerante Coca-Cola', '250ml · LATA', '3,79', '3,49'],
+  ['Cerveja Heineken Lager', '473ml · UND', '7,49', '5,99'],
+  ['Suco de Uva Aliança Tinto', '1L · UND', '13,49', '10,99'],
+  ['Salame Italiano Seara Gourmet', '100g · UND', '12,99', '9,99'],
+  ['Lava Roupas em Pó OMO', '1,6kg · UND', '21,89', '19,98'],
+  ['Queijo Mussarela Tirol Fatiado', '300g · UND', '14,99', '13,98'],
+  ['Batata Palito Pif Paf', '2kg · UND', '33,99', '24,99'],
+  ['Pringles Sabores', '104g · UND', '11,99', '10,49'],
+  ['Creme de Leite Paulista', '200g · UND', '3,99', '3,39'],
+  ['Milho Verde Minas Mais', '170g · UND', '4,19', '3,19'],
+  ['Lacta Bis Sabores', '100,8g · UND', '7,99', '6,99'],
+].map((a, i) => ({ id: i + 1, nome: a[0], unid: a[1], de: a[2], por: a[3], img: null, dest: false }));
+
+const S = {
+  themeIdx: 0, fmtKey: 'Feed',
+  bgSrc: null, bgLabel: '', bgW: 1080, bgH: 1350, custom: false,
+  det: { mode: 'auto', sens: 50, color: '#ffffff', tol: 45, margin: 2 },
+  zones: [], detInfo: '', detConf: 0,
+  lay: { density: 'media', perPage: 0, card: 'cartao', price: 'etiqueta', accent: '#C1121F', fill: 'centro' },
+  showZones: true, showMask: false,
+  products: SAMPLE, nextId: 13,
+  page: 0, editId: null, form: { img: null },
+};
+
+// ------------------------------------------------------------------ util
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function readFile(f) { return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); }
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''); }
+function lumOf(hex) { const [r, g, b] = hexToRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
+function textOn(hex) { return lumOf(hex) > 0.42 ? '#1A1814' : '#FFFFFF'; }
+function parsePrice(s) {
+  const t = String(s || '').replace(/[^0-9,\.]/g, '');
+  if (!t) return null;
+  const m = t.match(/^(.*?)[,\.](\d{1,2})$/);
+  const int = (m ? m[1] : t).replace(/[,\.]/g, '') || '0';
+  const cents = m ? m[2].padEnd(2, '0') : '00';
+  return { int, cents };
+}
+
+// =====================================================================
+// 1. LEITURA DA ARTE: máscara de "livre" + componentes + retângulos
+// =====================================================================
+const MASK_W = 360;
+let MASK = null; // {m, w, h, rgb}
+
+function buildSample(img) {
+  const w = MASK_W, h = Math.max(40, Math.round(img.naturalHeight * w / img.naturalWidth));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  return { w, h, d: ctx.getImageData(0, 0, w, h).data };
+}
+
+// descobre a cor do "papel" da arte: o tom claro e neutro mais frequente (branco, gelo, creme)
+function paperColor(sm) {
+  const { d } = sm, H = new Map();
+  for (let p = 0; p < d.length; p += 4) {
+    const r = d[p], g = d[p + 1], b = d[p + 2], mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+    if (mn < 165 || mx - mn > 48) continue;
+    const k = (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3);
+    const e = H.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += r; e.g += g; e.b += b; H.set(k, e);
+  }
+  let best = null; for (const e of H.values()) if (!best || e.n > best.n) best = e;
+  if (!best || best.n < d.length / 4 * 0.01) return null;
+  return [best.r / best.n, best.g / best.n, best.b / best.n];
+}
+// textura local (variação de luminosidade 3x3): papel liso tem pouca variação
+function texture(sm) {
+  const { w, h, d } = sm, L = new Uint8Array(w * h), T = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < L.length; i++, p += 4) L[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; let mn = 255, mx = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = L[i + dy * w + dx]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    T[i] = mx - mn;
+  }
+  return T;
+}
+function maskPaper(sm, sens) {
+  const pc = paperColor(sm); if (!pc) return null;
+  if (!sm.tex) sm.tex = texture(sm);
+  const tol = 16 + sens * 0.5, t2 = tol * tol, texT = 10 + sens * 0.4;
+  const { w, h, d } = sm, m = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    const a = d[p] - pc[0], b = d[p + 1] - pc[1], c = d[p + 2] - pc[2];
+    m[i] = (a * a + b * b + c * c < t2 && sm.tex[i] <= texT) ? 1 : 0;
+  }
+  sm.paper = pc;
+  return m;
+}
+function maskAuto(sm, sens) {
+  // pixel livre = claro e pouco saturado. sens 0..100 (maior = aceita tons mais escuros/coloridos)
+  const lumT = 238 - sens * 0.62, satT = 14 + sens * 0.32;
+  const { w, h, d } = sm, m = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    const r = d[p], g = d[p + 1], b = d[p + 2];
+    const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+    m[i] = (mn > lumT && mx - mn < satT) ? 1 : 0;
+  }
+  return m;
+}
+function maskColor(sm, rgb, tol) {
+  const { w, h, d } = sm, m = new Uint8Array(w * h), t2 = tol * tol;
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    const dr = d[p] - rgb[0], dg = d[p + 1] - rgb[1], db = d[p + 2] - rgb[2];
+    m[i] = (dr * dr * .3 + dg * dg * .59 + db * db * .11) * 2.2 < t2 ? 1 : 0;
+  }
+  return m;
+}
+function erode(m, w, h) {
+  const o = new Uint8Array(m.length);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    o[i] = m[i] & m[i - 1] & m[i + 1] & m[i - w] & m[i + w] & m[i - w - 1] & m[i - w + 1] & m[i + w - 1] & m[i + w + 1];
+  }
+  return o;
+}
+function dilate(m, w, h) {
+  const o = new Uint8Array(m.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!m[i]) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) o[Y * w + X] = 1;
+    }
+  }
+  return o;
+}
+// remove componentes pequenos (ruído, letras brancas, reflexos)
+function keepBig(m, w, h, minFrac) {
+  const lab = new Int32Array(m.length), out = new Uint8Array(m.length), q = new Int32Array(m.length);
+  let id = 0; const minA = m.length * minFrac;
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || lab[s]) continue;
+    id++; let qh = 0, qt = 0; q[qt++] = s; lab[s] = id;
+    while (qh < qt) {
+      const i = q[qh++], x = i % w;
+      if (x > 0 && m[i - 1] && !lab[i - 1]) { lab[i - 1] = id; q[qt++] = i - 1; }
+      if (x < w - 1 && m[i + 1] && !lab[i + 1]) { lab[i + 1] = id; q[qt++] = i + 1; }
+      if (i >= w && m[i - w] && !lab[i - w]) { lab[i - w] = id; q[qt++] = i - w; }
+      if (i < m.length - w && m[i + w] && !lab[i + w]) { lab[i + w] = id; q[qt++] = i + w; }
+    }
+    if (qt >= minA) for (let k = 0; k < qt; k++) out[q[k]] = 1;
+  }
+  return out;
+}
+// maior retângulo só com pixels livres (histograma + pilha), com leve preferência por formatos não-tripa
+function maxRect(m, w, h) {
+  const arLim = Math.max(5, Math.max(w / h, h / w) * 1.6);
+  const hist = new Int32Array(w), st = new Int32Array(w + 1);
+  let best = null, bestScore = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) hist[x] = m[y * w + x] ? hist[x] + 1 : 0;
+    let sp = 0;
+    for (let x = 0; x <= w; x++) {
+      const cur = x < w ? hist[x] : 0;
+      while (sp && hist[st[sp - 1]] >= cur) {
+        const top = st[--sp], ht = hist[top];
+        const left = sp ? st[sp - 1] + 1 : 0, wd = x - left;
+        if (ht > 0 && wd > 0) {
+          const ar = Math.max(wd / ht, ht / wd);
+          const sc = wd * ht * (ar > arLim ? arLim / ar : 1);
+          if (sc > bestScore) { bestScore = sc; best = { x: left, y: y - ht + 1, w: wd, h: ht }; }
+        }
+      }
+      st[sp++] = x;
+    }
+  }
+  return best;
+}
+function rectsFromMask(m, w, h, maxN) {
+  const work = m.slice(), rects = [];
+  const minSide = Math.min(w, h) * 0.13, minArea = w * h * 0.035;
+  for (let k = 0; k < 12 && rects.length < maxN; k++) {
+    const r = maxRect(work, w, h);
+    if (!r) break;
+    const area = r.w * r.h;
+    // limpa a região usada (+ folga) para procurar a próxima
+    const g = 3;
+    for (let y = Math.max(0, r.y - g); y < Math.min(h, r.y + r.h + g); y++)
+      for (let x = Math.max(0, r.x - g); x < Math.min(w, r.x + r.w + g); x++) work[y * w + x] = 0;
+    if (area < minArea) break;
+    if (r.w < minSide || r.h < minSide) continue;
+    if (rects.length && area < rects[0].w * rects[0].h * 0.16) continue;
+    rects.push(r);
+  }
+  return rects;
+}
+function maskToZones(rects, mw, mh) {
+  const sx = S.bgW / mw, sy = S.bgH / mh;
+  const inset = S.det.margin / 100 * Math.min(S.bgW, S.bgH);
+  return rects.map(r => {
+    const z = { x: r.x * sx + inset, y: r.y * sy + inset, w: r.w * sx - inset * 2, h: r.h * sy - inset * 2 };
+    return z;
+  }).filter(z => z.w > 40 && z.h > 40);
+}
+
+let BG_IMG = null, SAMPLE_CACHE = null;
+function detect() {
+  if (!BG_IMG) return;
+  if (!SAMPLE_CACHE) SAMPLE_CACHE = buildSample(BG_IMG);
+  const sm = SAMPLE_CACHE, { w, h } = sm;
+  const clean = m => keepBig(dilate(erode(m, w, h), w, h), w, h, 0.02); // tira ruído, linhas finas e manchas
+  let m, rects;
+  if (S.det.mode === 'cor') { m = clean(maskColor(sm, hexToRgb(S.det.color), S.det.tol)); rects = rectsFromMask(m, w, h, 4); }
+  else {
+    // dois leitores: "papel" (cor real do fundo claro + sem textura) e "branco" clássico; fica o que achar mais área útil
+    const cands = [maskPaper(sm, S.det.sens), maskAuto(sm, S.det.sens)].filter(Boolean).map(clean)
+      .map(mm => { const rs = rectsFromMask(mm, w, h, 4); return { m: mm, rs, a: rs.reduce((t, r) => t + r.w * r.h, 0) }; });
+    cands.sort((a, b) => b.a - a.a);
+    m = cands[0].m; rects = cands[0].rs;
+  }
+  MASK = { m, w, h };
+  // confiança: quanto da região livre os retângulos aproveitam e se são grandes o bastante
+  let free = 0; for (let i = 0; i < m.length; i++) free += m[i];
+  const used = rects.reduce((t, r) => t + r.w * r.h, 0);
+  S.detConf = rects.length ? Math.round(100 * Math.min(1, used / Math.max(1, free) * 1.1) * Math.min(1, used / (w * h) / 0.2)) : 0;
+  S.zones = maskToZones(rects, w, h);
+  if (!S.zones.length) {
+    // fallback: miolo da arte
+    S.zones = [{ x: S.bgW * .07, y: S.bgH * .2, w: S.bgW * .86, h: S.bgH * .68 }];
+    S.detInfo = 'fallback';
+  } else S.detInfo = 'ok';
+  S.page = 0;
+}
+
+// varinha: clique num ponto → cresce região de cor parecida → retângulos
+function magicWand(px, py) {
+  if (!BG_IMG) return;
+  if (!SAMPLE_CACHE) SAMPLE_CACHE = buildSample(BG_IMG);
+  const { w, h, d } = SAMPLE_CACHE;
+  const sx = Math.floor(px / S.bgW * w), sy = Math.floor(py / S.bgH * h);
+  const s0 = (sy * w + sx) * 4, seed = [d[s0], d[s0 + 1], d[s0 + 2]];
+  const tol = 18 + S.det.sens * 0.7, t2 = tol * tol;
+  const m = new Uint8Array(w * h), q = new Int32Array(w * h);
+  let qh = 0, qt = 0; q[qt++] = sy * w + sx; m[sy * w + sx] = 1;
+  const ok = i => { const p = i * 4, a = d[p] - seed[0], b = d[p + 1] - seed[1], c = d[p + 2] - seed[2]; return a * a + b * b + c * c < t2; };
+  while (qh < qt) {
+    const i = q[qh++], x = i % w;
+    const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+    for (const j of nb) if (j >= 0 && j < m.length && !m[j] && ok(j)) { m[j] = 1; q[qt++] = j; }
+  }
+  let mm = dilate(erode(m, w, h), w, h);
+  const rects = rectsFromMask(mm, w, h, 3);
+  const nz = maskToZones(rects, w, h);
+  if (!nz.length) { toast('Área pequena demais. Aumente a sensibilidade ou desenhe uma área manual.'); return; }
+  if (S.det.mode === 'varinha' && S.det._first) { S.zones = []; S.det._first = false; }
+  // substitui zonas que se sobrepõem bastante às novas
+  S.zones = S.zones.filter(z => !nz.some(n => overlap(z, n) > 0.3 * Math.min(z.w * z.h, n.w * n.h)));
+  S.zones.push(...nz);
+  MASK = { m: mm, w, h };
+  S.detInfo = 'ok'; S.page = 0;
+  toast(nz.length + (nz.length > 1 ? ' áreas adicionadas' : ' área adicionada'));
+}
+function overlap(a, b) {
+  const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  return x * y;
+}
+function pickColorAt(px, py) {
+  if (!SAMPLE_CACHE) SAMPLE_CACHE = buildSample(BG_IMG);
+  const { w, h, d } = SAMPLE_CACHE;
+  const x = clamp(Math.floor(px / S.bgW * w), 0, w - 1), y = clamp(Math.floor(py / S.bgH * h), 0, h - 1);
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const X = clamp(x + dx, 0, w - 1), Y = clamp(y + dy, 0, h - 1), p = (Y * w + X) * 4;
+    r += d[p]; g += d[p + 1]; b += d[p + 2]; n++;
+  }
+  return rgbToHex(r / n, g / n, b / n);
+}
+// cor predominante da arte (fora das áreas livres), para etiqueta de preço
+function autoAccent() {
+  if (!BG_IMG) return null;
+  if (!SAMPLE_CACHE) SAMPLE_CACHE = buildSample(BG_IMG);
+  const { w, h, d } = SAMPLE_CACHE;
+  const bins = new Array(24).fill(0).map(() => ({ n: 0, r: 0, g: 0, b: 0 }));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (MASK && MASK.m[y * w + x]) continue;
+    const p = (y * w + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    if (sat < .45 || mx < 70) continue;
+    let hh; const c = mx - mn;
+    if (mx === r) hh = ((g - b) / c) % 6; else if (mx === g) hh = (b - r) / c + 2; else hh = (r - g) / c + 4;
+    hh = (hh * 60 + 360) % 360;
+    const bi = Math.floor(hh / 15), wt = sat * (mx / 255);
+    const B = bins[bi]; B.n += wt; B.r += r * wt; B.g += g * wt; B.b += b * wt;
+  }
+  // prefere cores quentes fortes (vermelho/laranja) que funcionam bem como etiqueta
+  let best = null, bs = 0;
+  bins.forEach((B, i) => { const warm = (i <= 2 || i >= 22) ? 1.35 : 1; const s = B.n * warm; if (s > bs) { bs = s; best = B; } });
+  if (!best || !best.n) return null;
+  let r = best.r / best.n, g = best.g / best.n, b = best.b / best.n;
+  // escurece cores muito claras para a etiqueta ter contraste com texto branco
+  let hex = rgbToHex(r, g, b), k = 1;
+  while (lumOf(hex) > 0.3 && k > 0.5) { k -= 0.06; hex = rgbToHex(r * k, g * k, b * k); }
+  return hex;
+}
+
+// =====================================================================
+// 2. DIAGRAMAÇÃO: grade por área, destaques, paginação
+// =====================================================================
+const DENS = { grande: 0.28, media: 0.195, compacta: 0.145 };
+function geom() {
+  const base = Math.min(S.bgW, S.bgH);
+  return { gap: Math.round(base * 0.018), uMin: base * DENS[S.lay.density], base };
+}
+// "u" = escala de leitura do cartão. vertical: precisa ~1u x 1.3u. horizontal: ~1.9u x 1u
+function cardUnit(cw, ch) {
+  const uv = Math.min(cw, ch / 1.3), uh = Math.min(cw / 1.9, ch);
+  if (uh > uv * 1.08) return { u: uh, type: 'h' };
+  return { u: uv, type: 'v' };
+}
+// todas as grades possíveis para uma área, ordenadas pela melhor
+function gridOptions(z, slots, g) {
+  const out = [];
+  for (let c = 1; c <= 8; c++) for (let r = 1; r <= 8; r++) {
+    if (c * r < slots) continue;
+    if (slots > 0 && c * r - slots >= c && r > 1) continue;        // não deixa linha inteira vazia
+    if (slots > 0 && c * r - slots >= r && c > 1 && slots >= c) continue;
+    const cw = (z.w - g.gap * (c - 1)) / c, ch = (z.h - g.gap * (r - 1)) / r;
+    if (cw < 20 || ch < 20) continue;
+    const { u, type } = cardUnit(cw, ch);
+    const used = type === 'v' ? Math.min(cw, u) * Math.min(ch, u * 1.3) : Math.min(cw, u * 1.9) * Math.min(ch, u);
+    const fill = used / (cw * ch);
+    const empty = (c * r - slots) / (c * r);
+    const score = u * (0.7 + 0.3 * fill) * (1 - 0.35 * empty);
+    out.push({ c, r, cw, ch, u, type, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out;
+}
+// capacidade de itens legíveis numa área
+function zoneCapacity(z, g) {
+  let best = 0;
+  for (let c = 1; c <= 8; c++) for (let r = 1; r <= 8; r++) {
+    const cw = (z.w - g.gap * (c - 1)) / c, ch = (z.h - g.gap * (r - 1)) / r;
+    if (cardUnit(cw, ch).u >= g.uMin) best = Math.max(best, c * r);
+  }
+  return best;
+}
+function slotsOf(p) { return p.dest ? 4 : 1; }
+// encaixa itens numa grade c×r (destaque = 2×2, cai para 2×1 / 1×1 se não couber)
+function pack(items, c, r) {
+  const occ = new Uint8Array(c * r), cells = [];
+  const fits = (x, y, sw, sh) => { if (x + sw > c || y + sh > r) return false; for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) if (occ[(y + j) * c + x + i]) return false; return true; };
+  const put = (x, y, sw, sh) => { for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) occ[(y + j) * c + x + i] = 1; };
+  // destaques primeiro (ficam no topo, como num encarte de verdade)
+  const order = items.map((p, i) => ({ p, i })).sort((a, b) => (b.p.dest - a.p.dest) || (a.i - b.i));
+  for (const { p } of order) {
+    const sizes = p.dest ? [[2, 2], [2, 1], [1, 1]] : [[1, 1]];
+    let placed = false;
+    for (const [sw, sh] of sizes) {
+      for (let y = 0; y < r && !placed; y++) for (let x = 0; x < c && !placed; x++)
+        if (fits(x, y, sw, sh)) { put(x, y, sw, sh); cells.push({ p, x, y, sw, sh }); placed = true; }
+      if (placed) break;
+    }
+    if (!placed) return null;
+  }
+  return cells;
+}
+function layoutZone(z, items, g) {
+  if (!items.length) return [];
+  const slots = items.reduce((a, p) => a + slotsOf(p), 0);
+  const opts = gridOptions(z, slots, g);
+  for (const o of opts) {
+    const cells = pack(items, o.c, o.r);
+    if (!cells) continue;
+    // limita tamanho máximo do cartão para poucos itens não virarem gigantes
+    const uMax = g.base * 0.5;
+    let cw = o.cw, ch = o.ch;
+    const k = o.u > uMax ? uMax / o.u : 1;
+    cw *= k; ch *= k;
+    const gridW = cw * o.c + g.gap * (o.c - 1), gridH = ch * o.r + g.gap * (o.r - 1);
+    // linhas realmente usadas
+    const usedRows = Math.max(...cells.map(cl => cl.y + cl.sh));
+    const realH = ch * usedRows + g.gap * (usedRows - 1);
+    const ox = z.x + (z.w - gridW) / 2;
+    let oy = z.y;
+    if (S.lay.fill === 'centro') oy = z.y + (z.h - realH) / 2;
+    else if (S.lay.fill === 'esticar' && usedRows < o.r) { ch = (z.h - g.gap * (usedRows - 1)) / usedRows; ch = Math.min(ch, cw * 1.6); oy = z.y + (z.h - (ch * usedRows + g.gap * (usedRows - 1))) / 2; }
+    // centraliza a última linha incompleta (só itens simples)
+    const rowsCount = {};
+    cells.forEach(cl => { for (let j = 0; j < cl.sh; j++) rowsCount[cl.y + j] = (rowsCount[cl.y + j] || 0) + cl.sw; });
+    return cells.map(cl => {
+      let x = ox + cl.x * (cw + g.gap);
+      const filled = rowsCount[cl.y];
+      const isSimpleRow = cells.filter(o2 => o2.y <= cl.y && o2.y + o2.sh > cl.y).every(o2 => o2.sh === 1);
+      if (cl.sh === 1 && isSimpleRow && filled < o.c) x += (o.c - filled) * (cw + g.gap) / 2;
+      const w = cw * cl.sw + g.gap * (cl.sw - 1), h = ch * cl.sh + g.gap * (cl.sh - 1);
+      const cu = cardUnit(w, h);
+      return { p: cl.p, x, y: oy + cl.y * (ch + g.gap), w, h, u: cu.u, type: cu.type, dest: cl.sw > 1 };
+    });
+  }
+  return null;
+}
+function sortedZones() { return S.zones.map((z, i) => ({ ...z, i })).sort((a, b) => (Math.abs(a.y - b.y) < 40 ? a.x - b.x : a.y - b.y)); }
+function pageCapacity(g) {
+  const zs = sortedZones();
+  const caps = zs.map(z => Math.max(1, zoneCapacity(z, g)));
+  let total = caps.reduce((a, b) => a + b, 0);
+  if (S.lay.perPage > 0) total = S.lay.perPage;
+  return { zs, caps, total };
+}
+// divide os itens de uma página entre as áreas, proporcional à capacidade
+function layoutPage(items, g, capInfo) {
+  const { zs, caps } = capInfo;
+  if (!zs.length) return null;
+  const slots = items.reduce((a, p) => a + slotsOf(p), 0);
+  const capT = caps.reduce((a, b) => a + b, 0);
+  // alvo de slots por área
+  let want = caps.map(c => slots * c / capT);
+  const groups = zs.map(() => []);
+  let zi = 0, acc = 0;
+  for (const p of items) {
+    while (zi < zs.length - 1 && acc + slotsOf(p) / 2 > want[zi]) { zi++; acc = 0; }
+    groups[zi].push(p); acc += slotsOf(p);
+  }
+  const out = [];
+  for (let i = 0; i < zs.length; i++) {
+    const r = layoutZone(zs[i], groups[i], g);
+    if (r === null) return null;
+    out.push(...r);
+  }
+  return out;
+}
+function paginate() {
+  const g = geom(), capInfo = pageCapacity(g);
+  if (!S.zones.length) return { pages: [S.products], g, capInfo };
+  const pages = []; let cur = [], curSlots = 0;
+  for (const p of S.products) {
+    const s = slotsOf(p);
+    if (cur.length && (curSlots + s > capInfo.total || !layoutPage([...cur, p], g, capInfo))) {
+      pages.push(cur); cur = []; curSlots = 0;
+    }
+    cur.push(p); curSlots += s;
+  }
+  if (cur.length || !pages.length) pages.push(cur);
+  return { pages, g, capInfo };
+}
+
+// =====================================================================
+// 3. DESENHO (canvas no tamanho real da arte)
+// =====================================================================
+const IMG_CACHE = new Map();
+function prodImg(p) {
+  if (!p.img) return null;
+  let e = IMG_CACHE.get(p.img);
+  if (!e) { e = new Image(); e.onload = () => scheduleRender(); e.src = p.img; IMG_CACHE.set(p.img, e); }
+  return e.complete && e.naturalWidth ? e : null;
+}
+function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function wrap(ctx, text, maxW) {
+  const words = text.split(/\s+/).filter(Boolean), lines = []; let line = '';
+  for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width <= maxW || !line) line = t; else { lines.push(line); line = wd; } }
+  if (line) lines.push(line);
+  return lines;
+}
+// nome: tenta caber em até 2 linhas diminuindo a fonte; no limite, reticências
+function fitName(ctx, text, maxW, size, minSize, lines = 2) {
+  let s = size, L;
+  while (true) {
+    ctx.font = `800 ${s}px Archivo`;
+    L = wrap(ctx, text, maxW);
+    if ((L.length <= lines && L.every(l => ctx.measureText(l).width <= maxW)) || s <= minSize) break;
+    s = Math.max(minSize, Math.floor(s * 0.93));
+  }
+  if (L.length > lines) { L = L.slice(0, lines); L[lines - 1] += '…'; }
+  L = L.map(l => { while (ctx.measureText(l).width > maxW && l.length > 2) l = l.slice(0, -2) + '…'; return l; });
+  return { lines: L, size: s };
+}
+function drawPhoto(ctx, p, x, y, w, h) {
+  const im = prodImg(p);
+  if (im) {
+    const k = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+    ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  } else {
+    const pw = w * 0.8, ph = h * 0.86, px = x + (w - pw) / 2, py = y + (h - ph) / 2;
+    ctx.save(); ctx.setLineDash([Math.max(4, w * .03), Math.max(4, w * .025)]); ctx.lineWidth = Math.max(2, w * .012);
+    ctx.strokeStyle = '#D6D0C2'; rr(ctx, px, py, pw, ph, w * .06); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#BDB7A9'; ctx.font = `700 ${Math.max(10, Math.round(w * .06))}px Archivo`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('foto do produto', x + w / 2, y + h / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+}
+// bloco de preço; devolve a largura usada
+function drawPrice(ctx, p, x, yBottom, u, maxW, align) {
+  const pr = parsePrice(p.por) || { int: '0', cents: '00' };
+  const A = S.lay.accent, style = S.lay.price;
+  let big = u * 0.27; if (pr.int.length >= 3) big *= 0.82;
+  const measure = (b) => {
+    ctx.font = `400 ${b}px Anton`; const wi = ctx.measureText(pr.int).width;
+    ctx.font = `400 ${b * .48}px Anton`; const wc = ctx.measureText(',' + pr.cents).width;
+    ctx.font = `800 ${b * .2}px Archivo`; const wr = ctx.measureText('R$').width;
+    return { wi, wc, wr };
+  };
+  let M = measure(big), padX = big * .22;
+  const totalW = (M) => style === 'etiqueta' ? M.wr + big * .08 + M.wi + M.wc + padX * 2 : big * .62 + M.wi + M.wc + big * .1;
+  while (totalW(M) > maxW && big > 8) { big *= .92; padX = big * .22; M = measure(big); }
+  const W = totalW(M), H = big * 1.08;
+  let x0 = align === 'center' ? x + (maxW - W) / 2 : x;
+  const y0 = yBottom - H;
+  if (style === 'etiqueta') {
+    ctx.fillStyle = A; rr(ctx, x0, y0, W, H, big * .16); ctx.fill();
+    const fg = textOn(A); ctx.fillStyle = fg;
+    let cx = x0 + padX;
+    ctx.font = `800 ${big * .2}px Archivo`; ctx.fillText('R$', cx, y0 + H * .42); cx += M.wr + big * .08;
+    ctx.font = `400 ${big}px Anton`; ctx.fillText(pr.int, cx, y0 + H * .91); cx += M.wi;
+    ctx.font = `400 ${big * .48}px Anton`; ctx.fillText(',' + pr.cents, cx, y0 + H * .52);
+    if (p.unid && /kg/i.test(p.unid) && /^kg$/i.test(p.unid.trim())) { /* reservado */ }
+  } else {
+    const tg = big * .2; ctx.font = `900 ${tg}px Archivo`;
+    const tw = ctx.measureText('POR').width + tg * .8;
+    ctx.fillStyle = A; rr(ctx, x0, y0 + H - tg * 1.9, tw, tg * 1.5, tg * .3); ctx.fill();
+    ctx.fillStyle = textOn(A); ctx.fillText('POR', x0 + tg * .4, y0 + H - tg * .75);
+    let cx = x0 + tw + big * .1;
+    ctx.fillStyle = '#171512'; ctx.font = `400 ${big}px Anton`; ctx.fillText(pr.int, cx, y0 + H * .91); cx += M.wi;
+    ctx.font = `400 ${big * .48}px Anton`; ctx.fillText(',' + pr.cents, cx, y0 + H * .5);
+  }
+  return H;
+}
+function drawCard(ctx, it) {
+  const { p, x, y, w, h, type } = it;
+  const u = Math.min(it.u, Math.min(S.bgW, S.bgH) * 0.5);
+  const card = S.lay.card === 'cartao';
+  if (card) {
+    ctx.save(); ctx.shadowColor = 'rgba(26,24,20,.16)'; ctx.shadowBlur = u * .05; ctx.shadowOffsetY = u * .012;
+    ctx.fillStyle = '#fff'; rr(ctx, x, y, w, h, u * .07); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(26,24,20,.08)'; ctx.lineWidth = Math.max(1, u * .005); rr(ctx, x, y, w, h, u * .07); ctx.stroke();
+  }
+  const pad = u * (card ? .07 : .03);
+  const nameSize = Math.round(u * .085), minName = Math.max(10, Math.round(u * .058));
+  const unitSize = Math.round(u * .055), deSize = Math.round(u * .058);
+  const hasDe = !!parsePrice(p.de);
+  if (type === 'v') {
+    const ix = x + pad, iw = w - pad * 2;
+    // de baixo para cima: preço, DE, unidade, nome; o resto é foto
+    let yb = y + h - pad;
+    const ph = drawPriceMeasure(u, iw);
+    const yPrice = yb; yb -= ph + u * .03;
+    const yDe = yb; if (hasDe) yb -= deSize * 1.15;
+    const yUnit = yb; if (p.unid) yb -= unitSize * 1.25;
+    const nm = fitName(ctx, (p.nome || '').toUpperCase(), iw, nameSize, minName, 2);
+    const lh = nm.size * 1.1, nameH = lh * nm.lines.length;
+    const yNameTop = yb - nameH;
+    const photoTop = y + pad, photoH = yNameTop - u * .03 - photoTop;
+    if (photoH > 10) drawPhoto(ctx, p, ix, photoTop, iw, photoH);
+    ctx.fillStyle = '#1A1814'; ctx.font = `800 ${nm.size}px Archivo`; ctx.textAlign = 'left';
+    nm.lines.forEach((l, i) => ctx.fillText(l, ix, yNameTop + lh * (i + 1) - nm.size * .22));
+    if (p.unid) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; ctx.fillText(ellips(ctx, p.unid, iw), ix, yUnit - unitSize * .25); }
+    if (hasDe) drawDe(ctx, p, ix, yDe - deSize * .2, deSize);
+    drawPrice(ctx, p, ix, yPrice, u, iw, 'left');
+  } else {
+    const iw = w * .46, ix = x + pad, tx = x + iw + pad * 1.2, tw = x + w - pad - tx;
+    drawPhoto(ctx, p, ix, y + pad, iw - pad, h - pad * 2);
+    const nm = fitName(ctx, (p.nome || '').toUpperCase(), tw, Math.round(nameSize * 1.05), minName, 3);
+    const lh = nm.size * 1.1;
+    const ph = drawPriceMeasure(u, tw);
+    const blockH = lh * nm.lines.length + (p.unid ? unitSize * 1.4 : 0) + (hasDe ? deSize * 1.3 : 0) + u * .05 + ph;
+    let yy = y + (h - blockH) / 2;
+    ctx.fillStyle = '#1A1814'; ctx.font = `800 ${nm.size}px Archivo`;
+    nm.lines.forEach((l, i) => ctx.fillText(l, tx, yy + lh * (i + 1) - nm.size * .22));
+    yy += lh * nm.lines.length;
+    if (p.unid) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; yy += unitSize * 1.4; ctx.fillText(ellips(ctx, p.unid, tw), tx, yy - unitSize * .3); }
+    if (hasDe) { yy += deSize * 1.3; drawDe(ctx, p, tx, yy - deSize * .25, deSize); }
+    yy += u * .05 + ph;
+    drawPrice(ctx, p, tx, yy, u, tw, 'left');
+  }
+}
+function drawPriceMeasure(u, maxW) { return u * 0.27 * 1.08; }
+function ellips(ctx, t, maxW) { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; }
+function drawDe(ctx, p, x, yBase, size) {
+  const de = parsePrice(p.de); if (!de) return;
+  ctx.font = `700 ${size}px Archivo`; ctx.fillStyle = '#98928A';
+  const t = `DE R$ ${de.int},${de.cents}`; ctx.fillText(t, x, yBase);
+  const tw = ctx.measureText(t).width; ctx.strokeStyle = '#98928A'; ctx.lineWidth = Math.max(1, size * .09);
+  ctx.beginPath(); ctx.moveTo(x, yBase - size * .32); ctx.lineTo(x + tw, yBase - size * .32); ctx.stroke();
+}
+function renderPage(ctx, items) {
+  ctx.clearRect(0, 0, S.bgW, S.bgH);
+  if (BG_IMG) ctx.drawImage(BG_IMG, 0, 0, S.bgW, S.bgH);
+  else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S.bgW, S.bgH); }
+  for (const it of items) drawCard(ctx, it);
+}
+
+// =====================================================================
+// 4. INTERFACE
+// =====================================================================
+const cv = $('cv'), ctx = cv.getContext('2d'), ov = $('ov');
+let LAYOUT = null, VIEW_K = 1, pickMode = null; // pickMode: 'color' | 'wand'
+let rq = 0;
+function scheduleRender() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; render(); }); }
+
+function render() {
+  document.documentElement.style.setProperty('--accent', S.lay.accent);
+  $('logo').style.background = S.lay.accent;
+  LAYOUT = paginate();
+  const { pages, capInfo } = LAYOUT;
+  S.page = clamp(S.page, 0, pages.length - 1);
+  // tamanho de exibição
+  const stage = document.querySelector('.stage');
+  const maxW = Math.max(300, stage.clientWidth - 60), maxH = Math.max(320, window.innerHeight - 56 - 130);
+  VIEW_K = Math.min(maxW / S.bgW, maxH / S.bgH, 1);
+  const wr = $('wrap'); wr.style.width = (S.bgW * VIEW_K) + 'px'; wr.style.height = (S.bgH * VIEW_K) + 'px';
+  if (cv.width !== S.bgW || cv.height !== S.bgH) { cv.width = S.bgW; cv.height = S.bgH; }
+  const items = layoutPage(pages[S.page], LAYOUT.g, capInfo) || [];
+  renderPage(ctx, items);
+  if (S.showMask && MASK) drawMask();
+  drawOverlay(items);
+  // abas
+  $('tabs').innerHTML = pages.map((pg, i) => `<div class="tab ${i === S.page ? 'on' : ''}" data-p="${i}">Página ${i + 1} <i>· ${pg.length}</i></div>`).join('');
+  // status
+  const zc = S.zones.length;
+  const capTxt = capInfo.total + ' itens/página';
+  $('hstat').textContent = `${S.products.length} produtos · ${pages.length} página${pages.length > 1 ? 's' : ''}`;
+  let st;
+  if (!BG_IMG) st = `<div class="status warn">Carregando arte…</div>`;
+  else if (S.detInfo === 'fallback') st = `<div class="status warn">Não achei área clara nesta arte.<small>Usei o miolo da arte. Tente a "Varinha" (clique na área) ou "Cor escolhida".</small></div>`;
+  else if (!zc) st = `<div class="status warn">Nenhuma área marcada.<small>Arraste sobre a arte onde vão os produtos. O sistema encaixa a seleção na borda da área livre.</small></div>`;
+  else if (S.detInfo === 'ok' && S.detConf < 45) st = `<div class="status warn">${S.bgLabel}: achei ${zc} área${zc > 1 ? 's' : ''}, mas com pouca certeza (${S.detConf}%).<small>Confira as áreas em rosa. Se estiver errado, arraste sobre a arte onde vão os produtos.</small></div>`;
+  else st = `<div class="status ok">${S.bgLabel} ✓<small>${zc} área${zc > 1 ? 's' : ''} livre${zc > 1 ? 's' : ''}${S.detInfo === 'ok' ? ' · certeza ' + S.detConf + '%' : ' · marcada à mão'} · cabem ${capTxt} legíveis · arte ${S.bgW}×${S.bgH}</small></div>`;
+  $('detStatus').innerHTML = st;
+  const sz = { grande: 'grandes', media: 'médios', compacta: 'compactos' }[S.lay.density];
+  $('legend').innerHTML = `Itens ${sz}: <b>${capTxt}</b>${S.lay.perPage ? ' (fixo)' : ' (automático)'} em ${zc} área${zc > 1 ? 's' : ''}. O que passar disso vira página nova automaticamente.`;
+  renderSide();
+  save();
+}
+function drawMask() {
+  const { m, w, h } = MASK; const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), id = x.createImageData(w, h);
+  for (let i = 0; i < m.length; i++) if (m[i]) { id.data[i * 4] = 0; id.data[i * 4 + 1] = 200; id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = 110; }
+  x.putImageData(id, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, S.bgW, S.bgH); ctx.imageSmoothingEnabled = true;
+}
+function drawOverlay(items) {
+  ov.className = pickMode ? 'pick' : '';
+  if (!S.showZones) { ov.innerHTML = ''; return; }
+  if (!S.zones.length) { ov.innerHTML = `<div class="empty">Arraste sobre a arte onde vão os produtos</div>`; return; }
+  const k = VIEW_K;
+  const counts = S.zones.map(z => items.filter(it => it.x + it.w / 2 >= z.x && it.x + it.w / 2 <= z.x + z.w && it.y + it.h / 2 >= z.y && it.y + it.h / 2 <= z.y + z.h).length);
+  ov.innerHTML = S.zones.map((z, i) => `<div class="zone" data-z="${i}" style="left:${z.x * k}px;top:${z.y * k}px;width:${z.w * k}px;height:${z.h * k}px">
+    <div class="zl">ÁREA ${i + 1} · ${counts[i]} ITENS</div><div class="zx" data-del="${i}" title="Remover área">×</div>
+    <div class="h nw" data-h="nw"></div><div class="h ne" data-h="ne"></div><div class="h sw" data-h="sw"></div><div class="h se" data-h="se"></div></div>`).join('');
+}
+
+// ---- arrastar / redimensionar áreas
+let drag = null;
+ov.addEventListener('pointerdown', e => {
+  const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
+  if (pickMode) {
+    if (pickMode === 'color') { S.det.color = pickColorAt(px, py); pickMode = null; detect(); render(); toast('Cor escolhida: ' + S.det.color); }
+    else if (pickMode === 'wand') { magicWand(px, py); render(); }
+    return;
+  }
+  const del = e.target.dataset.del;
+  if (del !== undefined) { pushHist(); S.zones.splice(+del, 1); render(); return; }
+  const zEl = e.target.closest('.zone');
+  pushHist();
+  if (!zEl) { // desenhar nova área
+    drag = { i: -1, sx: px, sy: py };
+    const b = document.createElement('div'); b.className = 'zone draw'; ov.appendChild(b); drag.el = b;
+    ov.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  const i = +zEl.dataset.z; drag = { i, h: e.target.dataset.h || 'move', sx: px, sy: py, z0: { ...S.zones[i] }, el: zEl };
+  ov.setPointerCapture(e.pointerId); e.preventDefault();
+});
+ov.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
+  if (drag.i === -1) {
+    const x = Math.min(px, drag.sx), y = Math.min(py, drag.sy), w = Math.abs(px - drag.sx), h = Math.abs(py - drag.sy);
+    Object.assign(drag.el.style, { left: x * VIEW_K + 'px', top: y * VIEW_K + 'px', width: w * VIEW_K + 'px', height: h * VIEW_K + 'px' });
+    drag.box = { x: clamp(x, 0, S.bgW), y: clamp(y, 0, S.bgH), w, h }; return;
+  }
+  const dx = px - drag.sx, dy = py - drag.sy, z0 = drag.z0, z = S.zones[drag.i];
+  if (drag.h === 'move') { z.x = clamp(z0.x + dx, 0, S.bgW - z0.w); z.y = clamp(z0.y + dy, 0, S.bgH - z0.h); }
+  else {
+    let x1 = z0.x, y1 = z0.y, x2 = z0.x + z0.w, y2 = z0.y + z0.h;
+    if (drag.h.includes('w')) x1 = clamp(x1 + dx, 0, x2 - 60); if (drag.h.includes('e')) x2 = clamp(x2 + dx, x1 + 60, S.bgW);
+    if (drag.h.includes('n')) y1 = clamp(y1 + dy, 0, y2 - 60); if (drag.h.includes('s')) y2 = clamp(y2 + dy, y1 + 60, S.bgH);
+    Object.assign(z, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  }
+  scheduleRender();
+});
+ov.addEventListener('pointerup', () => {
+  if (drag && drag.i === -1) {
+    const b = drag.box; drag = null;
+    if (b && b.w * VIEW_K > 14 && b.h * VIEW_K > 14) { addSelection(b); }
+    else { HIST.pop(); render(); }
+    return;
+  }
+  if (drag) save();
+  drag = null;
+});
+// seleção do usuário: encaixa na área livre de dentro dela (se fizer sentido) e começa a diagramar
+function addSelection(b) {
+  b.w = Math.min(b.w, S.bgW - b.x); b.h = Math.min(b.h, S.bgH - b.y);
+  let z = { ...b }, snapped = false;
+  if (BG_IMG) {
+    if (!SAMPLE_CACHE) SAMPLE_CACHE = buildSample(BG_IMG);
+    const sm = SAMPLE_CACHE, { w, h } = sm;
+    const x0 = Math.floor(b.x / S.bgW * w), y0 = Math.floor(b.y / S.bgH * h), x1 = Math.ceil((b.x + b.w) / S.bgW * w), y1 = Math.ceil((b.y + b.h) / S.bgH * h);
+    const best = [maskPaper(sm, clamp(S.det.sens + 15, 0, 100)), maskAuto(sm, clamp(S.det.sens + 15, 0, 100))].filter(Boolean).map(m => {
+      const mm = new Uint8Array(m.length);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) mm[y * w + x] = m[y * w + x];
+      const r = maxRect(dilate(erode(mm, w, h), w, h), w, h); return r;
+    }).filter(Boolean).sort((a, b2) => b2.w * b2.h - a.w * a.h)[0];
+    const selA = (x1 - x0) * (y1 - y0);
+    if (best && best.w * best.h >= selA * 0.5) {
+      const inset = S.det.margin / 100 * Math.min(S.bgW, S.bgH), sx = S.bgW / w, sy = S.bgH / h;
+      z = { x: best.x * sx + inset, y: best.y * sy + inset, w: best.w * sx - inset * 2, h: best.h * sy - inset * 2 }; snapped = true;
+    }
+  }
+  S.zones = S.zones.filter(o => overlap(o, z) < 0.3 * Math.min(o.w * o.h, z.w * z.h));
+  S.zones.push(z); if (S.detInfo !== 'ok') S.detInfo = 'manual';
+  S.page = 0; render();
+  toast(snapped ? 'Área encaixada na parte livre da arte' : 'Área marcada');
+}
+// desfazer (Ctrl+Z) para áreas
+const HIST = [];
+function pushHist() { HIST.push(JSON.stringify(S.zones)); if (HIST.length > 40) HIST.shift(); }
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && HIST.length) { S.zones = JSON.parse(HIST.pop()); render(); toast('Desfeito'); e.preventDefault(); }
+});
+// colar imagem (Ctrl+V) ou soltar arquivo na área central = nova arte
+document.addEventListener('paste', async e => {
+  const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { setBackground(await readFile(f), 'Arte colada', true); }
+});
+{
+  const st = document.querySelector('.stage');
+  st.addEventListener('dragover', e => { e.preventDefault(); st.style.outline = '3px dashed var(--accent)'; });
+  st.addEventListener('dragleave', e => { if (e.target === st) st.style.outline = ''; });
+  st.addEventListener('drop', async e => { e.preventDefault(); st.style.outline = ''; const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) setBackground(await readFile(f), f.name.replace(/\.[^.]+$/, ''), true); });
+}
+
+// ---- carregar arte
+async function setBackground(src, label, custom) {
+  S.bgSrc = src; S.bgLabel = label; S.custom = custom;
+  BG_IMG = null; SAMPLE_CACHE = null; MASK = null; render();
+  try {
+    const img = await loadImg(src);
+    BG_IMG = img; S.bgW = img.naturalWidth; S.bgH = img.naturalHeight;
+    detect();
+    if (custom) { const a = autoAccent(); if (a) S.lay.accent = a; }
+  } catch (e) { toast('Não consegui abrir essa imagem.'); }
+  render();
+}
+function pickTheme(i) {
+  const t = THEMES[i]; S.themeIdx = i;
+  const keys = Object.keys(t.formatos);
+  if (!t.formatos[S.fmtKey]) S.fmtKey = keys[0];
+  S.lay.accent = t.cor;
+  setBackground(t.formatos[S.fmtKey], t.nome + ' · ' + S.fmtKey, false);
+}
+
+// ---- produtos: foto (tira fundo branco + recorta sobras)
+async function processPhoto(dataUrl, removeBg) {
+  const img = await loadImg(dataUrl);
+  const MAX = 900; const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h), d = id.data;
+  const hasAlpha = (() => { for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) return true; return false; })();
+  if (removeBg && !hasAlpha) {
+    // flood fill a partir das bordas em pixels quase brancos
+    const vis = new Uint8Array(w * h), q = new Int32Array(w * h); let qh = 0, qt = 0;
+    const white = i => { const p = i * 4; return d[p] > 228 && d[p + 1] > 228 && d[p + 2] > 228; };
+    for (let X = 0; X < w; X++) { for (const Y of [0, h - 1]) { const i = Y * w + X; if (!vis[i] && white(i)) { vis[i] = 1; q[qt++] = i; } } }
+    for (let Y = 0; Y < h; Y++) { for (const X of [0, w - 1]) { const i = Y * w + X; if (!vis[i] && white(i)) { vis[i] = 1; q[qt++] = i; } } }
+    while (qh < qt) {
+      const i = q[qh++], X = i % w;
+      for (const j of [X > 0 ? i - 1 : -1, X < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !vis[j] && white(j)) { vis[j] = 1; q[qt++] = j; }
+    }
+    for (let i = 0; i < w * h; i++) if (vis[i]) d[i * 4 + 3] = 0;
+    // suaviza a borda: pixels claros vizinhos do fundo ficam semitransparentes
+    for (let i = 0; i < w * h; i++) {
+      if (vis[i]) continue; const X = i % w;
+      const nb = (X > 0 && vis[i - 1]) || (X < w - 1 && vis[i + 1]) || (i >= w && vis[i - w]) || (i < w * h - w && vis[i + w]);
+      if (nb) { const p = i * 4, l = (d[p] + d[p + 1] + d[p + 2]) / 3; if (l > 200) d[p + 3] = Math.round(255 * (255 - l) / 55); }
+    }
+    x.putImageData(id, 0, 0);
+  }
+  // recorta transparência / bordas brancas para o produto aparecer maior
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const p = (Y * w + X) * 4; const empty = d[p + 3] < 12 || (d[p] > 246 && d[p + 1] > 246 && d[p + 2] > 246);
+    if (!empty) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+  }
+  if (x1 < 0) return c.toDataURL('image/png');
+  const tw = x1 - x0 + 1, th = y1 - y0 + 1, o = document.createElement('canvas'); o.width = tw; o.height = th;
+  o.getContext('2d').drawImage(c, x0, y0, tw, th, 0, 0, tw, th);
+  return o.toDataURL('image/png');
+}
+
+function prodRow(p, idx, pageOf) {
+  return `<div class="prod ${S.editId === p.id ? 'ed' : ''}" data-id="${p.id}">
+    <span class="pg" title="Página">P${pageOf[p.id] || 1}</span>
+    <div class="pt ${p.img ? '' : 'no'}" style="${p.img ? `background-image:url('${p.img}')` : ''}"></div>
+    <div class="pn" data-act="edit"><b>${esc(p.nome)}</b><span>${p.de ? 'de ' + esc(p.de) + ' · ' : ''}por R$ ${esc(p.por)}</span></div>
+    <button class="ib star ${p.dest ? 'on' : ''}" data-act="star" title="Destaque">★</button>
+    <button class="ib" data-act="up" title="Subir">↑</button>
+    <button class="ib" data-act="down" title="Descer">↓</button>
+    <button class="ib del" data-act="del" title="Remover">×</button></div>`;
+}
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function chips(el, list, cur, onPick) {
+  el.innerHTML = list.map(([k, label]) => `<div class="chip ${k === cur ? 'on' : ''}" data-k="${k}">${label}</div>`).join('');
+  el.onclick = e => { const c = e.target.closest('.chip'); if (c) onPick(c.dataset.k); };
+}
+function renderSide() {
+  $('themes').innerHTML = THEMES.map((t, i) => `<div class="theme ${!S.custom && i === S.themeIdx ? 'on' : ''}" data-i="${i}"><div class="th" style="background-image:url('${t.thumb}')"></div><div><b>${t.nome}</b><span>${Object.keys(t.formatos).join(' · ')}</span></div></div>`).join('');
+  const t = THEMES[S.themeIdx];
+  chips($('fmts'), S.custom ? [['_', 'Arte própria']] : Object.keys(t.formatos).map(k => [k, k]), S.custom ? '_' : S.fmtKey, k => { if (S.custom) return; S.fmtKey = k; pickTheme(S.themeIdx); });
+  chips($('detModes'), [['auto', 'Automático (branco)'], ['varinha', 'Varinha: clique na área'], ['cor', 'Cor escolhida']], S.det.mode, k => {
+    S.det.mode = k; pickMode = k === 'varinha' ? 'wand' : null; S.det._first = k === 'varinha';
+    if (k !== 'varinha') detect();
+    render();
+  });
+  $('detHint').textContent = {
+    auto: 'Procura regiões claras e sem cor na arte e encontra os maiores retângulos livres (pode achar mais de uma área).',
+    varinha: 'Clique dentro da área clara da arte. O sistema cresce a região a partir do clique, ideal para artes com textura, neve ou moldura. Cada clique adiciona uma área.',
+    cor: 'Para áreas que não são brancas (ex.: painel creme ou colorido). Use o conta-gotas e clique na área da arte.'
+  }[S.det.mode];
+  $('rowCor').style.display = S.det.mode === 'cor' ? '' : 'none';
+  $('sens').value = S.det.mode === 'cor' ? S.det.tol : S.det.sens; $('oSens').textContent = $('sens').value;
+  $('marg').value = S.det.margin; $('oMarg').textContent = S.det.margin + '%';
+  $('detColor').value = S.det.color;
+  $('cShowZones').checked = S.showZones; $('cShowMask').checked = S.showMask;
+  chips($('dens'), [['grande', 'Grandes'], ['media', 'Médios'], ['compacta', 'Compactos']], S.lay.density, k => { S.lay.density = k; S.page = 0; render(); });
+  $('perPage').value = S.lay.perPage; $('oPer').textContent = S.lay.perPage ? S.lay.perPage : 'auto';
+  chips($('cardStyles'), [['cartao', 'Cartão branco'], ['limpo', 'Sem cartão']], S.lay.card, k => { S.lay.card = k; render(); });
+  chips($('priceStyles'), [['etiqueta', 'Etiqueta colorida'], ['simples', 'POR + preço']], S.lay.price, k => { S.lay.price = k; render(); });
+  chips($('fills'), [['centro', 'Centralizar'], ['topo', 'Alinhar no topo'], ['esticar', 'Aumentar itens']], S.lay.fill, k => { S.lay.fill = k; render(); });
+  $('accent').value = S.lay.accent;
+  // produtos
+  const pageOf = {}; LAYOUT.pages.forEach((pg, i) => pg.forEach(p => pageOf[p.id] = i + 1));
+  $('plist').innerHTML = S.products.map((p, i) => prodRow(p, i, pageOf)).join('') || '<div class="hint">Nenhum produto ainda.</div>';
+  const ed = S.products.find(p => p.id === S.editId);
+  $('formTitle').textContent = ed ? 'Editar produto' : 'Adicionar produto';
+  $('bAdd').textContent = ed ? 'Salvar alterações' : 'Adicionar';
+  $('bCancel').style.display = ed ? '' : 'none';
+  const fi = S.form.img; $('iImgPrev').style.backgroundImage = fi ? `url('${fi}')` : '';
+}
+function fillForm(p) {
+  $('iNome').value = p ? p.nome : ''; $('iUnid').value = p ? p.unid : ''; $('iDe').value = p ? p.de : ''; $('iPor').value = p ? p.por : '';
+  $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null;
+}
+
+// ---- eventos
+$('themes').onclick = e => { const t = e.target.closest('.theme'); if (t) { S.custom = false; pickTheme(+t.dataset.i); } };
+$('fBg').onchange = async e => { const f = e.target.files[0]; if (!f) return; const url = await readFile(f); e.target.value = ''; setBackground(url, f.name.replace(/\.[^.]+$/, ''), true); };
+dropZone($('uplBg'), async files => { const url = await readFile(files[0]); setBackground(url, files[0].name.replace(/\.[^.]+$/, ''), true); });
+$('sens').oninput = e => { const v = +e.target.value; if (S.det.mode === 'cor') S.det.tol = v; else S.det.sens = v; $('oSens').textContent = v; if (S.det.mode !== 'varinha') { detect(); scheduleRender(); } };
+$('marg').oninput = e => { S.det.margin = +e.target.value; $('oMarg').textContent = S.det.margin + '%'; if (S.det.mode !== 'varinha') { detect(); scheduleRender(); } };
+$('detColor').oninput = e => { S.det.color = e.target.value; detect(); scheduleRender(); };
+$('bPickColor').onclick = () => { pickMode = 'color'; S.showZones = true; render(); toast('Clique na área da arte para pegar a cor'); };
+$('bRedetect').onclick = () => { if (S.det.mode === 'varinha') { S.det.mode = 'auto'; pickMode = null; } detect(); render(); toast('Áreas detectadas de novo'); };
+$('bAddZone').onclick = () => { pushHist(); S.zones.push({ x: S.bgW * .25, y: S.bgH * .3, w: S.bgW * .5, h: S.bgH * .3 }); S.showZones = true; render(); toast('Arraste e redimensione a nova área'); };
+$('bClearZones').onclick = () => { pushHist(); S.zones = []; S.detInfo = 'manual'; S.showZones = true; render(); toast('Arraste sobre a arte para marcar as áreas'); };
+$('cShowZones').onchange = e => { S.showZones = e.target.checked; render(); };
+$('cShowMask').onchange = e => { S.showMask = e.target.checked; render(); };
+$('perPage').oninput = e => { S.lay.perPage = +e.target.value; S.page = 0; scheduleRender(); };
+$('accent').oninput = e => { S.lay.accent = e.target.value; scheduleRender(); };
+$('bAutoColor').onclick = () => { const a = autoAccent(); if (a) { S.lay.accent = a; render(); toast('Cor tirada da arte: ' + a); } else toast('Não achei cor forte na arte'); };
+$('tabs').onclick = e => { const t = e.target.closest('.tab'); if (t) { S.page = +t.dataset.p; render(); } };
+$('plist').onclick = e => {
+  const row = e.target.closest('.prod'); if (!row) return;
+  const id = +row.dataset.id, i = S.products.findIndex(p => p.id === id), p = S.products[i];
+  const act = (e.target.closest('[data-act]') || {}).dataset?.act;
+  if (act === 'del') { S.products.splice(i, 1); if (S.editId === id) { S.editId = null; fillForm(null); } }
+  else if (act === 'star') p.dest = !p.dest;
+  else if (act === 'up' && i > 0) [S.products[i - 1], S.products[i]] = [S.products[i], S.products[i - 1]];
+  else if (act === 'down' && i < S.products.length - 1) [S.products[i + 1], S.products[i]] = [S.products[i], S.products[i + 1]];
+  else if (act === 'edit') { S.editId = id; fillForm(p); goToProduct(id); }
+  render();
+};
+function goToProduct(id) { const pg = LAYOUT.pages.findIndex(pg => pg.some(p => p.id === id)); if (pg >= 0) S.page = pg; }
+$('fProd').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; S.form.img = await processPhoto(await readFile(f), $('cRmBg').checked); renderSide(); };
+dropZone($('uplProd'), async files => { S.form.img = await processPhoto(await readFile(files[0]), $('cRmBg').checked); renderSide(); });
+$('bCancel').onclick = e => { e.preventDefault(); S.editId = null; fillForm(null); render(); };
+$('bAdd').onclick = () => {
+  const nome = $('iNome').value.trim(), por = $('iPor').value.trim();
+  if (!nome || !parsePrice(por)) { toast('Preencha o nome e o preço "Por".'); return; }
+  const data = { nome, unid: $('iUnid').value.trim(), de: $('iDe').value.trim(), por, img: S.form.img, dest: $('iDest').checked };
+  let id;
+  if (S.editId) { const p = S.products.find(p => p.id === S.editId); Object.assign(p, data); id = p.id; S.editId = null; toast('Produto salvo'); }
+  else { id = S.nextId++; S.products.push({ id, ...data }); toast('Produto adicionado'); }
+  fillForm(null); LAYOUT = paginate(); goToProduct(id); render();
+};
+async function addPhotos(files) {
+  let last;
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    const img = await processPhoto(await readFile(f), $('cRmBg').checked);
+    const nome = f.name.replace(/\.[^.]+$/, '').replace(/[_\-]+/g, ' ').trim();
+    last = S.nextId++; S.products.push({ id: last, nome, unid: '', de: '', por: '0,00', img, dest: false });
+  }
+  if (last) { LAYOUT = paginate(); goToProduct(last); render(); toast('Fotos adicionadas. Clique em cada produto para pôr o preço.'); }
+}
+$('fPhotos').onchange = e => { addPhotos([...e.target.files]); e.target.value = ''; };
+dropZone($('dropPhotos'), addPhotos);
+$('bPaste').onclick = () => {
+  const lines = $('tPaste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean); let n = 0;
+  for (const l of lines) {
+    const f = (l.includes('\t') ? l.split('\t') : l.split(';')).map(s => s.trim());
+    let nome, unid = '', de = '', por;
+    if (f.length >= 4) [nome, unid, de, por] = f; else if (f.length === 3) [nome, unid, por] = f; else if (f.length === 2) [nome, por] = f; else continue;
+    if (!nome || !parsePrice(por)) continue;
+    S.products.push({ id: S.nextId++, nome, unid, de, por, img: null, dest: false }); n++;
+  }
+  $('tPaste').value = ''; render(); toast(n + ' produtos adicionados');
+};
+$('bClearProds').onclick = () => { if (confirm('Apagar todos os produtos?')) { S.products = []; S.page = 0; render(); } };
+function dropZone(el, cb) {
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag'));
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drag'); const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/')); if (fs.length) cb(fs); });
+}
+
+// ---- exportação
+function exportPage(i) {
+  return new Promise(res => {
+    const c = document.createElement('canvas'); c.width = S.bgW; c.height = S.bgH;
+    const items = layoutPage(LAYOUT.pages[i], LAYOUT.g, LAYOUT.capInfo) || [];
+    renderPage(c.getContext('2d'), items);
+    c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `encarte-${slug(S.bgLabel)}-p${i + 1}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); res(); }, 'image/png');
+  });
+}
+function slug(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'arte'; }
+$('bExp1').onclick = () => exportPage(S.page);
+$('bExpAll').onclick = async () => { for (let i = 0; i < LAYOUT.pages.length; i++) { await exportPage(i); await new Promise(r => setTimeout(r, 350)); } toast(LAYOUT.pages.length + ' páginas baixadas'); };
+
+// ---- salvar / abrir
+function snapshot(withBg) {
+  const o = { v: 1, themeIdx: S.themeIdx, fmtKey: S.fmtKey, custom: S.custom, det: S.det, zones: S.zones, lay: S.lay, products: S.products, nextId: S.nextId };
+  if (withBg && S.custom) { o.bgSrc = S.bgSrc; o.bgLabel = S.bgLabel; }
+  return o;
+}
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot(true))); } catch (e) { try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot(false))); } catch (e2) { } } }, 400); }
+async function restore(o) {
+  Object.assign(S.det, o.det || {}); Object.assign(S.lay, o.lay || {});
+  if (o.products) S.products = o.products; if (o.nextId) S.nextId = o.nextId;
+  S.themeIdx = clamp(o.themeIdx || 0, 0, THEMES.length - 1); S.fmtKey = o.fmtKey || 'Feed';
+  const lay = { ...S.lay }, zones = o.zones;
+  if (o.custom && o.bgSrc) await setBackground(o.bgSrc, o.bgLabel || 'Arte própria', true);
+  else { const t = THEMES[S.themeIdx]; if (!t.formatos[S.fmtKey]) S.fmtKey = Object.keys(t.formatos)[0]; await setBackground(t.formatos[S.fmtKey], t.nome + ' · ' + S.fmtKey, false); }
+  S.lay = lay; if (zones && zones.length) S.zones = zones;
+  render();
+}
+$('bSave').onclick = () => { const b = new Blob([JSON.stringify(snapshot(true))], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'projeto-encarte.json'; a.click(); };
+$('fOpen').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; try { await restore(JSON.parse(await f.text())); toast('Projeto aberto'); } catch (err) { toast('Arquivo inválido'); } };
+window.addEventListener('resize', scheduleRender);
+
+// ---- início
+(async () => {
+  await document.fonts.load('400 40px Anton'); await document.fonts.load('800 40px Archivo');
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { }
+  if (saved) await restore(saved); else pickTheme(0);
+})();
+window.__S = S; window.__api = { detect, render, paginate, layoutPage, magicWand, setBackground, exportPage };
+</script>
+</body>
+</html>
