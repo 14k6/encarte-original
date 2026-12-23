@@ -299,6 +299,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         <div class="chips" id="autoDests"></div>
         <label class="chk"><input type="checkbox" id="cShape"> Encaixar na forma real da área (desvia de enfeites)</label>
         <label class="chk"><input type="checkbox" id="cWeight"> Equilibrar o tamanho das fotos</label>
+        <label class="chk"><input type="checkbox" id="cSec"> Separar por seção (Hortifruti, Açougue, Bebidas...)</label>
         <label class="chk"><input type="checkbox" id="cBand"> Faixa da loja na arte (logo, validade, contato)</label>
       </div>
 
@@ -321,7 +322,8 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         <div class="form" id="productForm" hidden>
           <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="font-size:12px;color:#625E55;font-weight:700">cancelar</a></div>
           <div class="cat-box"><input type="text" id="iNome" placeholder="Nome do produto * (digite e escolha do banco)" autocomplete="off"><div class="cat-res" id="catRes"></div></div>
-          <input type="text" id="iUnid" placeholder="Peso / unidade (ex: 5kg · UND)">
+          <div class="g2"><input type="text" id="iMarca" placeholder="Marca (ex: Piraquê)"><input type="text" id="iUnid" placeholder="Peso / unidade (5kg · KG · UN)"></div>
+          <select id="iCat" title="Seção do encarte"><option value="">Seção: automática</option></select>
           <div class="g2"><input type="text" id="iDe" inputmode="decimal" placeholder="De (13,49)"><input type="text" id="iPor" inputmode="decimal" placeholder="Por (9,99) *"></div>
           <label class="upl" id="uplProd" style="justify-content:flex-start;padding:8px"><span class="pt no" id="iImgPrev" style="width:34px;height:34px;border-radius:7px;border:1px dashed #CFC9BA;background:#fff center/contain no-repeat;flex:none"></span><span>Foto do produto</span><input type="file" id="fProd" accept="image/*" hidden></label>
           <div class="row" id="iaRow" hidden><button class="btn" id="bIA" title="Inteligência artificial que roda no seu computador, sem internet">✨ Recortar com IA</button><button class="btn" id="bIAUndo" hidden>Desfazer recorte</button></div>
@@ -488,7 +490,7 @@ const S = {
   bgSrc: null, bgLabel: '', bgW: 1080, bgH: 1350, custom: false,
   det: { mode: 'auto', sens: 50, color: '#ffffff', tol: 45, margin: 2 },
   zones: [], detInfo: '', detConf: 0,
-  lay: { density: 'media', perPage: 0, card: 'cartao', price: 'etiqueta', accent: '#C1121F', fill: 'centro', shape: true, weight: true, autoDest: 'desconto', band: 'auto' },
+  lay: { density: 'media', perPage: 0, card: 'cartao', price: 'etiqueta', accent: '#C1121F', fill: 'centro', shape: true, weight: true, autoDest: 'desconto', band: 'auto', sections: 'cat' },
   showZones: false, showMask: false,
   products: SAMPLE.slice(0, 9), nextId: 13,
   page: 0, editId: null, form: { img: null },
@@ -527,6 +529,49 @@ function productError(p) {
 
 function normalizeProduct(p) {
   return { ...p, nome: p.nome.trim(), unid: p.unid.trim(), por: parsePrice(p.por).label, de: parsePrice(p.de)?.label || '' };
+}
+
+// ---- categoria, unidade de venda e nome em campos (como nos encartes de verdade)
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CATS = [
+  ['Limpeza', '#0E7C86', /\b(detergente|sabao|amaciante|desinfetante|agua sanitaria|alvejante|limpador|esponja|lava ?(roupas?|loucas?)|multiuso|saco de lixo|papel toalha|inseticida|cera)\b/],
+  ['Higiene', '#B0275F', /\b(sabonete|shampoo|xampu|condicionador|creme dental|pasta de dente|escova dental|desodorante|papel higienico|fraldas?|absorvente|cotonete|enxaguante|aparelho de barbear)\b/],
+  ['Mercearia', '#C2570C', /\b(molho|extrato|polpa|massa|macarrao|espaguete|arroz|feijao|oleo|azeite|acucar|cafe|farinha|fuba|biscoito|bolacha|chocolate|achocolatado|tempero|atum|sardinha|milho|ervilha|condensado|enlatad|cereal|aveia|granola|maionese|ketchup|mostarda|sal|vinagre|gelatina|leite em po)\b/],
+  ['Bebidas', '#5B2C83', /\b(refrigerante|suco|agua|refresco|nectar|energetico|isotonico|cha|coca|guarana|cerveja|chopp?|vinhos?|espumante|vodka|whiske?y|cachaca|gin|licor|tequila)\b/],
+  ['Padaria', '#8A5A1F', /\b(pao|paes|bisnaguinha|bolo|torrada|rosca|sonho|broa)\b/],
+  ['Frios e laticínios', '#1F5FAF', /\b(queijo|presunto|mortadela|salame|iogurte|leite|manteiga|margarina|requeij|creme de leite|nata|apresuntado|peito de peru|mussarela|muçarela|ricota)\b/],
+  ['Hortifruti', '#2E7D32', /\b(banana|maca|tomate|batata|cebola|alface|laranja|limao|cenoura|mamao|melancia|melao|abacaxi|uvas?|alho|frutas?|legumes?|verduras?|manga|morango|pera|repolho|chuchu|abobrinha|abobora|pimentao|mandioca|goiaba|kiwi|couve|brocolis|pepino|tangerina|ovos?)\b/],
+  ['Açougue', '#B3261E', /\b(carnes?|picanha|alcatra|patinho|acem|costela|frango|coxas?|sobrecoxas?|peito|asas?|linguica|bisteca|lombo|pernil|suin|bovin|musculo|maminha|contra ?file|fraldinha|cupim|file|peixe|tilapia|salmao|hamburguer|almondega|bacon|calabresa)\b/],
+];
+const CAT_DEFAULT = 'Mercearia';
+function catOf(p) {
+  if (p.cat) return p.cat;
+  const n = norm(p.nome);
+  for (const [name, , re] of CATS) if (re.test(n)) return name;
+  return CAT_DEFAULT;
+}
+const catColor = name => (CATS.find(c => c[0] === name) || CATS[2])[1];
+// unidade de venda que vai junto do preço: KG para itens pesados, UN quando a pessoa escreveu
+function saleUnit(p) {
+  const u = norm(p.unid).trim();
+  if (/^(o |por |a |cada )?(kg|quilo)$/.test(u) || /^kg\b/.test(u)) return 'KG';
+  if (/^(o |por |a |cada )?(un|und|unid|unidade|cada)$/.test(u)) return 'UN';
+  return '';
+}
+// "Biscoito Maizena Piraquê Pacote 175g" + marca + peso → nome curto / "PIRAQUÊ · 175g"
+function nameParts(p) {
+  let nome = String(p.nome || '');
+  const marca = String(p.marca || '').trim(), unid = saleUnit(p) ? '' : String(p.unid || '').trim();
+  const strip = (txt, part) => {
+    if (!part) return txt;
+    const words = norm(part).split(/\s+/).filter(Boolean);
+    const out = txt.split(/\s+/).filter(w => !words.includes(norm(w).replace(/[^a-z0-9]/g, '')));
+    return out.join(' ');
+  };
+  let short = strip(strip(nome, marca), unid).replace(/\b(pacote|pct|caixa|cx|lata|garrafa|frasco|pote|sache|bandeja|unidade)\b\s*$/i, '').trim();
+  if (short.length < 3) short = nome;
+  const extra = [marca && short !== nome ? marca : '', unid].filter(Boolean).join(' · ');
+  return { nome: short, extra };
 }
 
 // =====================================================================
@@ -1051,11 +1096,23 @@ function layoutPage(items, g, capInfo) {
     if (r === null) return null;
     out.push(...r);
   }
+  // pílula da categoria no primeiro cartão de cada seção (ordem de leitura)
+  if (sectionsOn()) {
+    const seen = new Set();
+    out.slice().sort((a, b) => (Math.abs(a.y - b.y) < 8 ? a.x - b.x : a.y - b.y)).forEach(it => { const c = catOf(it.p); if (!seen.has(c)) { seen.add(c); it.sec = c; } });
+  }
   return out;
+}
+// com seções ligadas, os produtos da mesma categoria ficam juntos (na ordem em que a categoria aparece na lista)
+function sectionsOn() { return S.lay.sections !== 'off' && new Set(S.products.map(catOf)).size > 1; }
+function ordered() {
+  if (!sectionsOn()) return S.products;
+  const rank = new Map(); S.products.forEach(p => { const c = catOf(p); if (!rank.has(c)) rank.set(c, rank.size); });
+  return S.products.map((p, i) => ({ p, i })).sort((a, b) => rank.get(catOf(a.p)) - rank.get(catOf(b.p)) || a.i - b.i).map(o => o.p);
 }
 function fillPages(limit, g, capInfo) {
   const pages = []; let cur = [], curSlots = 0;
-  for (const p of S.products) {
+  for (const p of ordered()) {
     const s = slotsOf(p);
     if (cur.length && (curSlots + s > limit || !layoutPage([...cur, p], g, capInfo))) {
       pages.push(cur); cur = []; curSlots = 0;
@@ -1148,11 +1205,12 @@ function drawPrice(ctx, p, x, yBottom, u, maxW, align) {
     ctx.fillText('Definir preço', x, yBottom - u * .09, maxW);
     return 0;
   }
-  const A = S.lay.accent, style = S.lay.price;
+  const A = S.lay.accent, style = S.lay.price, su = saleUnit(p);
   let big = u * 0.27; if (pr.int.length >= 3) big *= 0.82;
   const measure = (b) => {
     ctx.font = `400 ${b}px Anton`; const wi = ctx.measureText(pr.int).width;
-    ctx.font = `400 ${b * .48}px Anton`; const wc = ctx.measureText(',' + pr.cents).width;
+    ctx.font = `400 ${b * .48}px Anton`; let wc = ctx.measureText(',' + pr.cents).width;
+    if (su) { ctx.font = `800 ${b * .17}px Archivo`; wc = Math.max(wc, ctx.measureText(su).width + b * .04); }
     ctx.font = `800 ${b * .2}px Archivo`; const wr = ctx.measureText('R$').width;
     return { wi, wc, wr };
   };
@@ -1169,6 +1227,7 @@ function drawPrice(ctx, p, x, yBottom, u, maxW, align) {
     ctx.font = `800 ${big * .2}px Archivo`; ctx.fillText('R$', cx, y0 + H * .42); cx += M.wr + big * .08;
     ctx.font = `400 ${big}px Anton`; ctx.fillText(pr.int, cx, y0 + H * .91); cx += M.wi;
     ctx.font = `400 ${big * .48}px Anton`; ctx.fillText(',' + pr.cents, cx, y0 + H * .52);
+    if (su) { ctx.font = `800 ${big * .17}px Archivo`; ctx.fillText(su, cx + big * .04, y0 + H * .84); }
   } else {
     const tg = big * .2; ctx.font = `900 ${tg}px Archivo`;
     const tw = ctx.measureText('POR').width + tg * .8;
@@ -1177,6 +1236,7 @@ function drawPrice(ctx, p, x, yBottom, u, maxW, align) {
     let cx = x0 + tw + big * .1;
     ctx.fillStyle = '#171512'; ctx.font = `400 ${big}px Anton`; ctx.fillText(pr.int, cx, y0 + H * .91); cx += M.wi;
     ctx.font = `400 ${big * .48}px Anton`; ctx.fillText(',' + pr.cents, cx, y0 + H * .5);
+    if (su) { ctx.fillStyle = '#5A554B'; ctx.font = `800 ${big * .17}px Archivo`; ctx.fillText(su, cx + big * .04, y0 + H * .84); }
   }
   return H;
 }
@@ -1221,6 +1281,16 @@ function drawOffBadge(ctx, p, x, y, w, u) {
   ctx.font = `400 ${r * .78}px Anton`; ctx.fillText('-' + Math.round(d * 100) + '%', cx, cy + r * .04, r * 1.7);
   ctx.restore();
 }
+function drawSection(ctx, name, x, y, u, maxW) {
+  const h = Math.max(u * .09, Math.min(S.bgW, S.bgH) * .026), col = catColor(name);
+  ctx.save(); ctx.font = `800 ${h * .56}px Archivo`;
+  const t = name.toUpperCase(), w = Math.min(maxW, ctx.measureText(t).width + h * .9);
+  ctx.fillStyle = col; rr(ctx, x, y, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = textOn(col); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText(t, x + h * .45, y + h * .54, w - h * .9);
+  ctx.restore();
+  return h;
+}
 function drawCard(ctx, it) {
   const { p, x, y, w, h, type } = it;
   const u = Math.min(it.u, Math.min(S.bgW, S.bgH) * (S.branded ? .89 : .5));
@@ -1232,10 +1302,10 @@ function drawCard(ctx, it) {
     ctx.strokeStyle = 'rgba(26,24,20,.08)'; ctx.lineWidth = Math.max(1, u * .005); rr(ctx, x, y, w, h, u * .07); ctx.stroke();
   }
   const pad = u * (card ? .07 : .03);
-  if (!p.img) return drawTextOffer(ctx, p, x + pad, y + pad, w - 2 * pad, h - 2 * pad);
+  if (!p.img) { const sh = it.sec ? drawSection(ctx, it.sec, x + pad, y + pad, u, w - 2 * pad) + u * .02 : 0; return drawTextOffer(ctx, p, x + pad, y + pad + sh, w - 2 * pad, h - 2 * pad - sh); }
   const nameSize = Math.round(u * .085), minName = Math.max(10, Math.round(u * .058));
   const unitSize = Math.round(u * .055), deSize = Math.round(u * .058);
-  const hasDe = !!parsePrice(p.de);
+  const hasDe = !!parsePrice(p.de), NP = nameParts(p);
   if (type === 'v') {
     const ix = x + pad, iw = w - pad * 2;
     // de baixo para cima: preço, DE, unidade, nome; o resto é foto
@@ -1243,29 +1313,32 @@ function drawCard(ctx, it) {
     const ph = drawPriceMeasure(u, iw);
     const yPrice = yb; yb -= ph + u * .03;
     const yDe = yb; if (hasDe) yb -= deSize * 1.15;
-    const yUnit = yb; if (p.unid) yb -= unitSize * 1.25;
-    const nm = fitName(ctx, (p.nome || '').toUpperCase(), iw, nameSize, minName, 2);
+    const yUnit = yb; if (NP.extra) yb -= unitSize * 1.25;
+    const nm = fitName(ctx, NP.nome.toUpperCase(), iw, nameSize, minName, 2);
     const lh = nm.size * 1.1, nameH = lh * nm.lines.length;
     const yNameTop = yb - nameH;
-    const photoTop = y + pad, photoH = yNameTop - u * .03 - photoTop;
+    let photoTop = y + pad;
+    if (it.sec) photoTop += drawSection(ctx, it.sec, ix, y + pad, u, iw) + u * .02;
+    const photoH = yNameTop - u * .03 - photoTop;
     if (photoH > 10) drawPhoto(ctx, p, ix, photoTop, iw, photoH);
     ctx.fillStyle = '#1A1814'; ctx.font = `800 ${nm.size}px Archivo`; ctx.textAlign = 'left';
     nm.lines.forEach((l, i) => ctx.fillText(l, ix, yNameTop + lh * (i + 1) - nm.size * .22));
-    if (p.unid) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; ctx.fillText(ellips(ctx, p.unid, iw), ix, yUnit - unitSize * .25); }
+    if (NP.extra) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; ctx.fillText(ellips(ctx, NP.extra, iw), ix, yUnit - unitSize * .25); }
     if (hasDe) drawDe(ctx, p, ix, yDe - deSize * .2, deSize);
     drawPrice(ctx, p, ix, yPrice, u, iw, 'left');
   } else {
     const iw = w * .46, ix = x + pad, tx = x + iw + pad * 1.2, tw = x + w - pad - tx;
-    drawPhoto(ctx, p, ix, y + pad, iw - pad, h - pad * 2);
-    const nm = fitName(ctx, (p.nome || '').toUpperCase(), tw, Math.round(nameSize * 1.05), minName, 3);
+    const sh = it.sec ? drawSection(ctx, it.sec, ix, y + pad, u, w - pad * 2) + u * .02 : 0;
+    drawPhoto(ctx, p, ix, y + pad + sh, iw - pad, h - pad * 2 - sh);
+    const nm = fitName(ctx, NP.nome.toUpperCase(), tw, Math.round(nameSize * 1.05), minName, 3);
     const lh = nm.size * 1.1;
     const ph = drawPriceMeasure(u, tw);
-    const blockH = lh * nm.lines.length + (p.unid ? unitSize * 1.4 : 0) + (hasDe ? deSize * 1.3 : 0) + u * .05 + ph;
+    const blockH = lh * nm.lines.length + (NP.extra ? unitSize * 1.4 : 0) + (hasDe ? deSize * 1.3 : 0) + u * .05 + ph;
     let yy = y + (h - blockH) / 2;
     ctx.fillStyle = '#1A1814'; ctx.font = `800 ${nm.size}px Archivo`;
     nm.lines.forEach((l, i) => ctx.fillText(l, tx, yy + lh * (i + 1) - nm.size * .22));
     yy += lh * nm.lines.length;
-    if (p.unid) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; yy += unitSize * 1.4; ctx.fillText(ellips(ctx, p.unid, tw), tx, yy - unitSize * .3); }
+    if (NP.extra) { ctx.fillStyle = '#8F887A'; ctx.font = `600 ${unitSize}px Archivo`; yy += unitSize * 1.4; ctx.fillText(ellips(ctx, NP.extra, tw), tx, yy - unitSize * .3); }
     if (hasDe) { yy += deSize * 1.3; drawDe(ctx, p, tx, yy - deSize * .25, deSize); }
     yy += u * .05 + ph;
     drawPrice(ctx, p, tx, yy, u, tw, 'left');
@@ -1634,7 +1707,7 @@ function prodRow(p, idx, pageOf) {
   return `<div class="prod ${S.editId === p.id ? 'ed' : ''}" data-id="${p.id}">
     <span class="pg" title="Página">P${pageOf[p.id] || 1}</span>
     <div class="pt ${p.img ? '' : 'no'} ${p._busy ? 'busy' : ''}" style="${p.img ? `background-image:url('${p.img}')` : ''}"></div>
-    <button class="pn" data-act="edit"><b>${esc(p.nome) || 'Sem nome'}</b><span class="${productError(p) ? 'error' : ''}">${productError(p) || [esc(p.unid), 'R$ ' + parsePrice(p.por).label].filter(Boolean).join(' · ')}</span></button>
+    <button class="pn" data-act="edit"><b>${esc(p.nome) || 'Sem nome'}</b><span class="${productError(p) ? 'error' : ''}">${productError(p) || [S.lay.sections !== 'off' && `<i style="color:${catColor(catOf(p))};font-style:normal;font-weight:800">${esc(catOf(p))}</i>`, esc(p.unid), 'R$ ' + parsePrice(p.por).label].filter(Boolean).join(' · ')}</span></button>
     <button class="ib star ${p.dest ? 'on' : AUTO_DEST.has(p.id) ? 'on auto' : ''}" data-act="star" title="${AUTO_DEST.has(p.id) ? 'Destaque automático (maior desconto). Clique para fixar.' : 'Destaque'}">★</button>
     <button class="ib" data-act="up" title="Subir">↑</button>
     <button class="ib" data-act="down" title="Descer">↓</button>
@@ -1688,7 +1761,7 @@ function renderSide() {
   chips($('cardStyles'), [['cartao', 'Cartão branco'], ['limpo', 'Sem cartão']], S.lay.card, k => { S.lay.card = k; render(); });
   chips($('priceStyles'), [['etiqueta', 'Etiqueta colorida'], ['simples', 'POR + preço']], S.lay.price, k => { S.lay.price = k; render(); });
   chips($('autoDests'), [['desconto', 'Maiores descontos'], ['off', 'Só os marcados ★']], S.lay.autoDest, k => { S.lay.autoDest = k; S.page = 0; render(); });
-  $('cShape').checked = S.lay.shape; $('cWeight').checked = S.lay.weight; $('cBand').checked = S.lay.band !== 'off';
+  $('cShape').checked = S.lay.shape; $('cWeight').checked = S.lay.weight; $('cBand').checked = S.lay.band !== 'off'; $('cSec').checked = S.lay.sections !== 'off';
   chips($('fills'), [['centro', 'Centralizar'], ['topo', 'Alinhar no topo'], ['esticar', 'Aumentar itens']], S.lay.fill, k => { S.lay.fill = k; render(); });
   $('accent').value = S.lay.accent;
   // produtos
@@ -1706,7 +1779,7 @@ function renderSide() {
   $('iaRow').hidden = !(window.RecorteIA && fi); $('bIAUndo').hidden = !S.form.undo;
 }
 function fillForm(p) {
-  $('iNome').value = p ? p.nome : ''; $('iUnid').value = p ? p.unid : ''; $('iDe').value = p ? p.de : ''; $('iPor').value = p ? p.por : '';
+  $('iNome').value = p ? p.nome : ''; $('iUnid').value = p ? p.unid : ''; $('iMarca').value = p ? p.marca || '' : ''; $('iCat').value = p ? p.cat || '' : ''; $('iDe').value = p ? p.de : ''; $('iPor').value = p ? p.por : '';
   $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null; S.form.ean = p ? p.ean : null; S.form.raw = null; S.form.undo = null;
 }
 
@@ -1723,6 +1796,8 @@ $('bAddZone').onclick = () => { pushHist(); S.zones.push({ x: S.bgW * .25, y: S.
 $('bClearZones').onclick = () => { pushHist(); S.zones = []; S.detInfo = 'manual'; S.showZones = true; render(); toast('Arraste sobre a arte para marcar as áreas'); };
 $('cShape').onchange = e => { S.lay.shape = e.target.checked; if (S.detInfo === 'ok') detect(); S.page = 0; render(); };
 $('cWeight').onchange = e => { S.lay.weight = e.target.checked; render(); };
+$('cSec').onchange = e => { S.lay.sections = e.target.checked ? 'cat' : 'off'; S.page = 0; render(); };
+$('iCat').innerHTML += CATS.map(c => `<option>${c[0]}</option>`).join('');
 $('cBand').onchange = e => { S.lay.band = e.target.checked ? 'auto' : 'off'; S.page = 0; render(); };
 $('cShowZones').onchange = e => { S.showZones = e.target.checked; render(); };
 $('cShowMask').onchange = e => { S.showMask = e.target.checked; render(); };
@@ -1780,7 +1855,7 @@ function replaceExamples() {
 $('newProduct').onclick = () => openProduct(null);
 $('bCancel').onclick = e => { e.preventDefault(); closeProduct(); render(); };
 $('bAdd').onclick = () => {
-  const input = { nome: $('iNome').value, unid: $('iUnid').value, de: $('iDe').value.trim(), por: $('iPor').value.trim(), img: S.form.img, ean: S.form.ean || null, dest: $('iDest').checked };
+  const input = { nome: $('iNome').value, marca: $('iMarca').value.trim(), cat: $('iCat').value, unid: $('iUnid').value, de: $('iDe').value.trim(), por: $('iPor').value.trim(), img: S.form.img, ean: S.form.ean || null, dest: $('iDest').checked };
   const error = productError(input);
   if (error) return toast(error);
   const data = normalizeProduct(input);
@@ -2195,7 +2270,7 @@ async function linkProducts(list) {
   let ok = 0;
   const todo = list.map(prod => async () => {
     const hit = prod._cat || CAT.match(prod.nome, prod.unid); delete prod._cat; if (!hit) return;
-    prod.ean = hit.c; prod.nome = CAT.fixName(prod.nome, hit); if (!prod.unid && hit.q) prod.unid = hit.q;
+    prod.ean = hit.c; prod.nome = CAT.fixName(prod.nome, hit); if (!prod.unid && hit.q) prod.unid = hit.q; if (!prod.marca && hit.m) prod.marca = tidyName(hit.m);
     prod._busy = true; render();
     const img = await photoFromCatalog(hit); prod._busy = false;
     if (img && !prod.img) { prod.img = img; ok++; }
@@ -2227,6 +2302,7 @@ function tidyName(n) {
     box.classList.remove('on'); res = [];
     inp.value = tidyName(r.p.n);
     if (r.p.q) $('iUnid').value = r.p.q;
+    if (r.p.m) $('iMarca').value = tidyName(r.p.m);
     S.form.ean = r.p.c; $('iImgPrev').classList.add('busy');
     const img = await photoFromCatalog(r.p); $('iImgPrev').classList.remove('busy');
     if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); }
