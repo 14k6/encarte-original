@@ -310,7 +310,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           <div class="row"><h2 class="grow">Ofertas</h2><button class="btn" id="bClearProds">Limpar lista</button></div>
           <div class="status warn" id="sampleNotice">Ao adicionar ou editar um produto, você substitui os exemplos.</div>
           <div class="g2">
-            <button class="btn pri" id="importList">Colar planilha</button>
+            <button class="btn pri" id="importList">Abrir ou colar planilha</button>
             <button class="btn" id="editList">Revisar preços</button>
           </div>
           <button class="status warn" id="review" hidden></button>
@@ -369,7 +369,9 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
 <dialog id="batch" aria-labelledby="batchTitle">
   <div class="row"><h2 id="batchTitle" class="grow"></h2><button class="btn" id="cancelBatch">Cancelar</button></div>
   <div id="pasteBox">
-    <p>Cole do Excel ou use ponto e vírgula. Use <b>Nome; Unidade; De; Por</b>, <b>Nome; Unidade; Por</b> ou <b>Nome; Por</b>.</p>
+    <div class="row"><label class="upl grow" id="uplXl" style="padding:10px">📄 Abrir planilha do Excel (.xlsx ou .csv)<input type="file" id="fXl" accept=".xlsx,.xlsm,.csv,.txt,.xls" hidden></label><select id="xlSheet" aria-label="Aba da planilha" hidden></select></div>
+    <p class="hint" id="xlInfo">A ferramenta acha sozinha o nome, os códigos de barras, o preço (De e Por), o peso, o "leve X pague Y" e a validade. Linhas de título e de marca são ignoradas.</p>
+    <p>Ou cole do Excel ou use ponto e vírgula. Use <b>Nome; Unidade; De; Por</b>, <b>Nome; Unidade; Por</b> ou <b>Nome; Por</b>.</p>
     <textarea id="tPaste" aria-label="Lista de ofertas" placeholder="Arroz;5 kg;27,90;22,99&#10;Feijão;1 kg;;7,49"></textarea>
     <div class="row">
       <select id="importMode" aria-label="Destino da lista">
@@ -1980,7 +1982,7 @@ function reviewDraft() {
 
 function openBatch(paste) {
   importing = paste;
-  $('batchTitle').textContent = paste ? 'Colar planilha' : 'Revisar preços';
+  $('batchTitle').textContent = paste ? 'Planilha de ofertas' : 'Revisar preços';
   $('pasteBox').hidden = !paste;
   $('pasteErrors').hidden = true;
   $('importMode').value = S.demo ? 'replace' : 'merge';
@@ -1998,6 +2000,7 @@ $('editList').onclick = $('review').onclick = () => openBatch(false);
 $('cancelBatch').onclick = () => $('batch').close();
 $('importMode').onchange = reviewDraft;
 $('tPaste').oninput = () => {
+  XL_VALID = null;
   $('pasteErrors').hidden = true;
   showGrid([]);
 };
@@ -2023,6 +2026,196 @@ $('bPaste').onclick = () => {
   $('pasteErrors').textContent = errors.join('\n');
   showGrid(errors.length ? [] : rows);
 };
+// =====================================================================
+// PLANILHA: lê .xlsx/.csv sem biblioteca (zip + XML do próprio navegador)
+// e reconhece sozinha nome, códigos de barras, preço De/Por, peso e promoções.
+// =====================================================================
+const XL = (() => {
+  async function unzip(buf, want) {
+    const v = new DataView(buf), u8 = new Uint8Array(buf), out = new Map();
+    let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('não é um arquivo .xlsx');
+    let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true);
+    const dec = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (v.getUint32(p, true) !== 0x02014b50) break;
+      const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true);
+      const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      if (!want(name)) continue;
+      const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+      const data = u8.slice(start, start + size);
+      out.set(name, method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()));
+    }
+    return out;
+  }
+  const xml = b => new DOMParser().parseFromString(new TextDecoder().decode(b), 'application/xml');
+  const kids = (el, tag) => [...el.getElementsByTagName(tag)];
+  const colIdx = ref => { let c = 0; for (const ch of ref.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  async function readXlsx(buf) {
+    const files = await unzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(n));
+    const wb = xml(files.get('xl/workbook.xml')), rels = xml(files.get('xl/_rels/workbook.xml.rels'));
+    const target = new Map(kids(rels, 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/')]));
+    const ss = files.has('xl/sharedStrings.xml') ? kids(xml(files.get('xl/sharedStrings.xml')), 'si').map(si => kids(si, 't').map(t => t.textContent).join('')) : [];
+    return kids(wb, 'sheet').map(sh => {
+      const rid = sh.getAttribute('r:id') || [...sh.attributes].find(a => a.localName === 'id')?.value;
+      const doc = files.get(target.get(rid)); const rows = [];
+      if (doc) for (const r of kids(xml(doc), 'row')) {
+        const row = [];
+        for (const c of kids(r, 'c')) {
+          const t = c.getAttribute('t'), vEl = kids(c, 'v')[0];
+          let val = t === 'inlineStr' ? kids(c, 't').map(x => x.textContent).join('') : vEl ? vEl.textContent : null;
+          if (val == null || val === '') continue;
+          if (t === 's') val = ss[+val]; else if (!t || t === 'n') val = Number(val);
+          row[colIdx(c.getAttribute('r') || '')] = typeof val === 'string' ? val.trim() : val;
+        }
+        rows.push(row);
+      }
+      return { name: sh.getAttribute('name'), rows };
+    });
+  }
+  function readCsv(text) {
+    const lines = text.split(/\r?\n/), sep = ['\t', ';', ','].find(s => lines.some(l => l.includes(s))) || ';';
+    return [{ name: 'Planilha', rows: lines.map(l => l.split(sep).map(c => { c = c.trim().replace(/^"|"$/g, ''); return c === '' ? undefined : c; })) }];
+  }
+  async function read(file) {
+    if (/\.xls$/i.test(file.name)) throw new Error('Arquivo .xls antigo: no Excel, use Salvar como > Pasta de Trabalho do Excel (.xlsx).');
+    if (/\.(csv|txt)$/i.test(file.name)) return readCsv(await file.text());
+    return readXlsx(await file.arrayBuffer());
+  }
+
+  // ---- reconhecimento
+  const letters = v => typeof v === 'string' && (v.match(/[A-Za-zÀ-ú]/g) || []).length >= 3;
+  const codeList = v => { const s = String(v ?? '').trim(); return /^\d{3,14}(\s*[,;\/]\s*\d{3,14})*[,;]?$/.test(s) && (typeof v === 'string' || Number.isInteger(v)) ? s.split(/[,;\/]/).map(x => x.trim()).filter(Boolean) : null; };
+  const priceOf = v => {
+    if (typeof v === 'number') return v > 0 && v < 100000 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? v : null;
+    const s = String(v ?? '').replace(/^R\$\s*/i, '').trim();
+    if (!/^\d{1,5}([.,]\d{1,2})?$/.test(s)) return null;
+    return Number(s.replace(',', '.'));
+  };
+  const money = n => n.toFixed(2).replace('.', ',');
+  const HEAD = [['nome', /produto|descri|nome|item|mercadoria/], ['code', /cod|ean|barra|gtin/], ['de', /^de$|antes|normal|anterior|de:/], ['por', /^por$|oferta|promo|por:|atual/], ['preco', /pre[cç]o|valor|r\$/], ['unid', /unid|emb|peso|medida/]];
+  const VALID = /(\d{1,2})\/(\d{1,2})\s*(?:a|à|ate|até|-)\s*(\d{1,2})\/(\d{1,2})/i;
+  const VALID_COMPACT = /\b(\d{2})(\d{2})\s*(?:a|à|-)\s*(\d{2})(\d{2})\b/i;
+  function columns(rows) {
+    const n = Math.max(0, ...rows.map(r => r.length)), st = Array.from({ length: n }, () => ({ txt: 0, code: 0, longCode: 0, price: 0, dec: 0 }));
+    let head = null;
+    for (const r of rows) {
+      const filled = r.filter(v => v != null);
+      if (filled.length < 2) continue;
+      if (!head && filled.every(v => typeof v === 'string') && filled.some(v => HEAD.some(h => h[1].test(norm(v))))) {
+        head = {}; r.forEach((v, i) => { const h = v != null && HEAD.find(h => h[1].test(norm(v))); if (h && head[h[0]] == null) head[h[0]] = i; else if (h && h[0] === 'preco') head.preco2 = i; });
+        continue;
+      }
+      r.forEach((v, i) => {
+        if (v == null) return; const s = st[i];
+        if (letters(v)) s.txt++;
+        const cl = codeList(v); if (cl) { s.code++; if (cl.some(c => c.length >= 8)) s.longCode++; }
+        if (priceOf(v) != null) { s.price++; if (typeof v === 'number' ? !Number.isInteger(v) : /[.,]\d/.test(v)) s.dec++; }
+      });
+    }
+    const idx = [...st.keys()];
+    const name = head?.nome ?? idx.sort((a, b) => st[b].txt - st[a].txt)[0];
+    const code = head?.code ?? idx.filter(i => i !== name && st[i].longCode > 0 && st[i].code >= st[i].dec).sort((a, b) => st[b].code - st[a].code)[0];
+    let prices = idx.filter(i => i !== name && i !== code && st[i].price > 0 && st[i].dec >= st[i].price * .3).sort((a, b) => a - b);
+    let de = head?.de, por = head?.por ?? head?.preco;
+    if (por == null) { if (prices.length >= 2) { de = prices[prices.length - 2]; por = prices[prices.length - 1]; } else por = prices[0]; }
+    const unid = head?.unid;
+    return { name, code, de, por, unid };
+  }
+  const TYPO = { trink: 'trink', larta: 'lata', somente: 'somente', cerevja: 'cerveja', farinhade: 'farinha de', champgne: 'champagne', nutela: 'nutella', goumet: 'gourmet', flay: 'flay', bally: 'baly', kellog: 'kelloggs', kellogs: "kellogg's", maisena: 'maizena', machiato: 'macchiato', cappucino: 'cappuccino' };
+  const ABBR = [[/\bs\.\s?brite\b/gi, 'Scotch-Brite'], [/\bst\.\s?amalia\b/gi, 'Santa Amália'], [/\bf\.\s?d\b\.?/gi, 'folha dupla'], [/\btp\b/gi, 'Tetra Pak'], [/\bcong\b\.?/gi, 'congelado'], [/\bresf\b\.?/gi, 'resfriado'], [/\bkit\s*/gi, 'Kit ']];
+  function cleanName(raw) {
+    let s = ' ' + String(raw).replace(/\s+/g, ' ').trim() + ' ';
+    const notes = [];
+    // observações entre parênteses (exceto..., lista de sabores)
+    s = s.replace(/\(([^)]*)\)?/g, (m, t) => { t = t.trim(); if (/^exceto|^menos/i.test(t)) notes.push(t.toLowerCase()); return ' '; });
+    s = s.replace(/\b(exceto|menos)\b.*$/i, m => { notes.push(m.trim().toLowerCase()); return ' '; });
+    // leve X pague Y (L3P2, leve 240 pague 200 gr)
+    let promo = '';
+    s = s.replace(/\bleve\s*(\d+)\s*(?:(g|gr|ml|un)\b\s*)?pague\s*(\d+)\s*(g|gr|ml|un)?\b/i, (m, a, u1, b, u2) => { const u = (u1 || u2 || '').replace(/^gr$/i, 'g').toLowerCase(); promo = `Leve ${a}${u} Pague ${b}${u}`; return ' '; });
+    s = s.replace(/\bl\s?(\d{1,2})\s?p\s?(\d{1,2})\b/i, (m, a, b) => { promo = `Leve ${a} Pague ${b}`; return ' '; });
+    s = s.replace(/(\d+)\s*%\s*gr[aá]tis/i, (m, a) => { notes.push(a + '% grátis'); return ' '; });
+    // sabores / fragrâncias / tipos
+    let vari = '';
+    s = s.replace(/\b(sabores|fragr?[aâ]ncias|tipos|cores|modelos|aromas)\b/i, (m, w) => { const k = norm(w).replace(/^fragr?ancias$/, 'fragrâncias'); vari = (/^(fragr|cores)/.test(k) ? 'Várias ' : 'Vários ') + k; return ' '; });
+    // peso / volume
+    let size = '';
+    s = s.replace(/(\d+(?:[.,]\d+)?(?:\s*(?:e|a|\/)\s*\d+(?:[.,]\d+)?)?)\s*(kgs?|grs?|g|mls?|litros?|lts?|l|m|mts?)\b\.?/i, (m, num, u) => {
+      u = norm(u); u = /^k/.test(u) ? 'kg' : /^g/.test(u) ? 'g' : /^ml/.test(u) ? 'ml' : /^(l|lt|litro)/.test(u) ? 'L' : 'm';
+      size = num.toLowerCase().replace(/\s+/g, ' ').replace(/ ?(e|a|\/) ?/, (x, w) => w === '/' ? '/' : ' ' + w + ' ') + (u === 'L' || u === 'm' ? u : u); return ' ';
+    });
+    let perKg = false;
+    if (!size && /\b(kg|quilo)\s*$/i.test(s.trim())) { perKg = true; s = s.replace(/\b(kg|quilo)\s*$/i, ' '); }
+    let packs = ''; s = s.replace(/\bc\/\s?(\d+)\s*(unid(ades?)?|und|un)?\b\.?/i, (m, n) => { packs = 'c/' + n + ' un'; return ' '; });
+    for (const [re, to] of ABBR) s = s.replace(re, to);
+    s = s.replace(/[A-Za-zÀ-ú]+/g, w => { const t = TYPO[norm(w)]; return t ? t : w; });
+    s = s.replace(/\s+[,.;:\-+]+\s*$/g, '').replace(/\s+/g, ' ').trim();
+    const nome = tidyName(s.toLowerCase()).replace(/\btetra pak\b/i, 'Tetra Pak').replace(/\bscotch-brite\b/i, 'Scotch-Brite').replace(/\bt(\d)\b/gi, 'T$1')
+      .replace(/\b(x{0,2}[pmg]|xg|rn)\/(\d+)/gi, (m, a, b) => a.toUpperCase() + '/' + b).replace(/\b(n\d+)\b/gi, m => m.toUpperCase());
+    const unid = perKg ? 'kg' : [size, packs, promo, vari, ...notes].filter(Boolean).join(' · ');
+    return { nome, unid };
+  }
+  function analyze(sheet) {
+    const rows = sheet.rows, col = columns(rows), out = [];
+    let valid = null, brand = '';
+    rows.forEach((r, i) => {
+      const filled = r.filter(v => v != null);
+      if (!filled.length) { brand = ''; return; }
+      const txt = filled.filter(letters).join(' ');
+      const m = txt.match(VALID) || txt.match(VALID_COMPACT);
+      const nameV = r[col.name], por = priceOf(r[col.por]), de = col.de != null ? priceOf(r[col.de]) : null;
+      if (!letters(nameV) || por == null) {
+        if (m && !valid) valid = m.slice(1, 5).map(Number);
+        else if (filled.length === 1 && letters(filled[0]) && filled[0].split(/\s+/).length <= 3 && !/\d{2}/.test(filled[0])) brand = filled[0];
+        return;
+      }
+      let a = de, b = por; if (a != null && a < b) [a, b] = [b, a];
+      const { nome, unid } = cleanName(nameV);
+      const codes = col.code != null ? codeList(r[col.code]) || [] : [];
+      const row = { nome, unid: col.unid != null && r[col.unid] != null ? String(r[col.unid]) : unid, de: a != null && a > b ? money(a) : '', por: money(b), line: i + 1 };
+      if (brand && norm(nameV).includes(norm(brand))) row.marca = tidyName(brand);
+      const ean = codes.find(c => c.length >= 8); if (ean) row.ean = ean;
+      for (const c of codes) { if (c.length < 8) continue; const hit = CAT.search(c, 1)[0]; if (hit) { row._cat = hit.p; if (!row.marca && hit.p.m) row.marca = tidyName(hit.p.m); break; } }
+      out.push(row);
+    });
+    return { rows: out, valid, col };
+  }
+  function validDates(v) {
+    if (!v) return null;
+    const now = new Date(), y = now.getFullYear(), [d1, m1, d2, m2] = v;
+    if (m1 < 1 || m1 > 12 || m2 < 1 || m2 > 12) return null;
+    let y1 = y; if (m1 < now.getMonth() + 1 - 6) y1++;
+    const y2 = m2 < m1 ? y1 + 1 : y1, f = (yy, mm, dd) => `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    const o = { start: f(y1, m1, d1), end: f(y2, m2, d2) };
+    return o.end >= o.start ? o : null;
+  }
+  return { read, analyze, validDates, cleanName };
+})();
+let XL_BOOK = null, XL_VALID = null;
+function showSheet(i) {
+  const sh = XL_BOOK[i], r = XL.analyze(sh);
+  XL_VALID = XL.validDates(r.valid);
+  const fotos = r.rows.filter(x => x._cat).length;
+  $('xlInfo').textContent = `${sh.name}: ${r.rows.length} produtos reconhecidos` + (fotos ? ` · ${fotos} pelo código de barras` : '') + (XL_VALID ? ` · validade ${XL_VALID.start.split('-').reverse().join('/')} a ${XL_VALID.end.split('-').reverse().join('/')}` : '') + '. Confira e corrija na tabela.';
+  $('pasteErrors').hidden = !!r.rows.length;
+  if (!r.rows.length) $('pasteErrors').textContent = 'Não achei produtos com nome e preço nessa aba.';
+  showGrid(r.rows);
+}
+async function openSheetFile(file) {
+  try { XL_BOOK = await XL.read(file); }
+  catch (e) { $('pasteErrors').hidden = false; $('pasteErrors').textContent = 'Não consegui ler a planilha. ' + (e.message || ''); return; }
+  const sel = $('xlSheet');
+  // aba padrão: a última que tem produtos (normalmente a semana atual)
+  let def = XL_BOOK.length - 1; while (def > 0 && !XL.analyze(XL_BOOK[def]).rows.length) def--;
+  sel.innerHTML = XL_BOOK.map((s, i) => `<option value="${i}" ${i === def ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+  sel.hidden = XL_BOOK.length < 2;
+  showSheet(def);
+}
+$('xlSheet').onchange = e => showSheet(+e.target.value);
+$('fXl').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openSheetFile(f); };
+dropZone($('uplXl'), files => openSheetFile(files[0]));
 $('grid').oninput = e => {
   const row = e.target.closest('tr');
   draft[row.sectionRowIndex][e.target.dataset.field] = e.target.value.trim();
@@ -2048,8 +2241,9 @@ $('applyBatch').onclick = () => {
   closeProduct();
   $('batch').close();
   if (importing) $('tPaste').value = '';
+  if (importing && XL_VALID) { S.store.start = XL_VALID.start; S.store.end = XL_VALID.end; XL_VALID = null; }
   render();
-  toast('Lista atualizada');
+  toast('Lista atualizada' + (S.store.start ? ' · validade ' + validity() : ''));
   const sem = S.products.filter(p => !p.img);
   if ($('cAutoFoto').checked && sem.length && !FOTOS.ready()) toast('Lista atualizada. Para puxar as fotos, escolha a 📁 Pasta de fotos.');
   else if ($('cAutoFoto').checked && sem.length) linkProducts(sem).then(ok => toast(`${ok} de ${sem.length} produtos com foto do banco`));
