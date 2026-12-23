@@ -300,7 +300,8 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           <div class="row"><button class="btn grow" id="newProduct">+ Produto</button>
             <label class="upl grow" id="dropPhotos">Adicionar fotos<input type="file" id="fPhotos" accept="image/*" multiple hidden></label>
           </div>
-          <button class="btn" id="bFotosBanco">Buscar fotos no banco para quem está sem foto</button>
+          <div class="row"><button class="btn grow" id="bPastaFotos" title="A pasta com as fotos do banco (catalogo/imagens). Basta escolher uma vez.">📁 Pasta de fotos</button><button class="btn grow" id="bFotosBanco">Puxar fotos do banco</button></div>
+          <div class="hint" id="pastaInfo"></div>
         </div>
         <div class="form" id="productForm" hidden>
           <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="font-size:12px;color:#625E55;font-weight:700">cancelar</a></div>
@@ -1664,7 +1665,8 @@ $('applyBatch').onclick = () => {
   render();
   toast('Lista atualizada');
   const sem = S.products.filter(p => !p.img);
-  if ($('cAutoFoto').checked && sem.length) linkProducts(sem).then(ok => toast(`${ok} de ${sem.length} produtos com foto do banco`));
+  if ($('cAutoFoto').checked && sem.length && !FOTOS.ready()) toast('Lista atualizada. Para puxar as fotos, escolha a 📁 Pasta de fotos.');
+  else if ($('cAutoFoto').checked && sem.length) linkProducts(sem).then(ok => toast(`${ok} de ${sem.length} produtos com foto do banco`));
 };
 $('bClearProds').onclick = () => {
   if (!S.demo && !confirm('Apagar todos os produtos?')) return;
@@ -1691,7 +1693,7 @@ const CAT = (() => {
     .replace(/[^a-z0-9.]+/g, ' ').trim();
   const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
   const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida']);
-  const VARIANT = new Set(['pack', 'zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'integral', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
+  const VARIANT = new Set(['pack', 'zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
   const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
   let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
   function build() {
@@ -1762,12 +1764,17 @@ const CAT = (() => {
       const variant = missing.filter(x => VARIANT.has(x)).length;
       const miss = missing.filter(x => !NEUTRAL.has(x) && !VARIANT.has(x) && !/\d/.test(x)).length;
       const cover = v / tot, extra = nt.length ? miss / nt.length : 1;
+      // o tipo do produto (1ª palavra do nome) tem que bater: "leite condensado" não é "Cereal … Leite Condensado"
+      // embalagem com várias unidades (fardo, "pacote com 10 unidades") só se pedir
+      const mm = norm(p.n).match(/\b(\d+)\s?(unidades|un|rolos|latas|garrafas)\b/);
+      const multi = mm && !qt.includes(mm[1]) && !/fardo|caixa|\bcx\b|unidades|latas|garrafas/.test(qt.join(' ')) ? 1 : 0;
+      const typeMiss = nt.length && !NEUTRAL.has(nt[0]) && !/\d/.test(nt[0]) && missing.includes(nt[0]) ? 1 : 0;
       // peso/volume igual ao pedido ganha
       const qNum = qt.filter(t => /^\d/.test(t)), pq = new Set(toks(p.q + ' ' + p.n));
       const sizeOk = qNum.length ? (qNum.every(t => pq.has(t)) ? .06 : -.08) : 0;
       // marca pedida e não encontrada no produto: Tirol ≠ Président
       const all = new Set(toks(p.n + ' ' + p.m)), noBrand = qBrand.filter(b => !all.has(b)).length;
-      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant + sizeOk + .05 * (1 - i / N) });
+      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant - .15 * typeMiss - .2 * multi + sizeOk + .05 * (1 - i / N) });
     }
     res.sort((a, b) => b.score - a.score); return res.slice(0, limit);
   }
@@ -1776,10 +1783,6 @@ const CAT = (() => {
     const r = search(nome + ' ' + (unid || ''), 3); if (!r.length) return null;
     return r[0].cover >= .8 && !r[0].noBrand && r[0].score >= .6 ? r[0].p : null; // na dúvida não vincula (melhor sem foto que foto errada)
   }
-  // fotos de estúdio com fundo transparente: catalogo/imagens/<código>.webp
-  const GH = 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
-  const imgUrls = p => [GH + p.c + '.webp'];
-  const imgUrl = p => imgUrls(p)[0];
   // corrige o nome digitado palavra por palavra usando o produto achado: "cocq cola" -> "Coca Cola", "joao" -> "João"
   function fixName(nome, p) {
     build();
@@ -1796,12 +1799,90 @@ const CAT = (() => {
     }).join('');
     return out.charAt(0).toUpperCase() + out.slice(1);
   }
-  return { search, match, imgUrl, imgUrls, fixName, size: N };
+  return { search, match, fixName, size: N };
 })();
 $('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos com foto de estúdio. Pode colar só o código de barras no lugar do nome.` : '';
+// ---- fotos do banco: pasta local (catalogo/imagens/<código>.webp, fundo transparente)
+// O arquivo é lido como Blob, por isso a exportação PNG continua liberada mesmo abrindo o HTML direto do disco.
+const FOTOS = (() => {
+  let dir = null, files = null, label = '';
+  const thumbs = new Map();
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const r = indexedDB.open('encarte-fotos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { try { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); } catch (e) { rej(e); } };
+  });
+  // aceita a própria pasta de fotos ou uma pasta acima dela (catalogo, encarte-original…)
+  async function findImages(h) {
+    for (const path of [[], ['imagens'], ['catalogo', 'imagens']]) {
+      try {
+        let d = h; for (const n of path) d = await d.getDirectoryHandle(n);
+        for await (const [name] of d.entries()) if (/\.(webp|png|jpe?g)$/i.test(name)) return d;
+      } catch (e) { }
+    }
+    return null;
+  }
+  function info(msg) { const el = $('pastaInfo'); if (el) el.innerHTML = msg; }
+  function status() {
+    if (dir || files) info(`📁 Fotos lidas da pasta <b>${esc(label)}</b>.`);
+    else info('Escolha a pasta <b>catalogo/imagens</b> uma vez para as fotos do banco entrarem sozinhas.');
+  }
+  async function restore() {
+    try {
+      const h = await idb('readonly', st => st.get('dir')); if (!h) return status();
+      label = h.name;
+      if (await h.queryPermission({ mode: 'read' }) === 'granted') { dir = h; return status(); }
+      info(`📁 Clique em <b>Pasta de fotos</b> para liberar de novo a pasta <b>${esc(h.name)}</b> (o navegador pede a cada vez que abre).`);
+      restore.pending = h;
+    } catch (e) { status(); }
+  }
+  async function choose() {
+    // reabrir a pasta lembrada só pede permissão
+    if (restore.pending) {
+      const h = restore.pending; restore.pending = null;
+      if (await h.requestPermission({ mode: 'read' }) === 'granted') { dir = h; label = h.name; status(); return true; }
+    }
+    if (window.showDirectoryPicker) {
+      let h; try { h = await showDirectoryPicker({ id: 'encarte-fotos', mode: 'read' }); } catch (e) { return false; }
+      const d = await findImages(h);
+      if (!d) { toast('Não achei fotos nessa pasta. Escolha a pasta catalogo/imagens.'); return false; }
+      dir = d; files = null; label = h.name === d.name ? d.name : h.name + '/…/' + d.name; thumbs.clear();
+      try { await idb('readwrite', st => st.put(d, 'dir')); } catch (e) { }
+      status(); return true;
+    }
+    // navegadores sem acesso a pastas (Firefox, Safari): escolhe a pasta pelo seletor de arquivos
+    return new Promise(res => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.webkitdirectory = true; inp.multiple = true;
+      inp.onchange = () => {
+        const m = new Map(); for (const f of inp.files) if (/\.(webp|png|jpe?g)$/i.test(f.name)) m.set(f.name.replace(/\.[^.]+$/, ''), f);
+        if (!m.size) { toast('Não achei fotos nessa pasta.'); return res(false); }
+        files = m; dir = null; label = (inp.files[0].webkitRelativePath || '').split('/')[0] + ` (${m.size.toLocaleString('pt-BR')} fotos)`; thumbs.clear(); status(); res(true);
+      };
+      inp.click();
+    });
+  }
+  async function file(code) {
+    if (files) return files.get(code) || null;
+    if (!dir) return null;
+    for (const ext of ['webp', 'png', 'jpg']) { try { return await (await dir.getFileHandle(code + '.' + ext)).getFile(); } catch (e) { } }
+    return null;
+  }
+  async function thumb(code) {
+    if (thumbs.has(code)) return thumbs.get(code);
+    const f = await file(code), u = f ? URL.createObjectURL(f) : '';
+    if (thumbs.size > 400) { const [k, v] = thumbs.entries().next().value; if (v) URL.revokeObjectURL(v); thumbs.delete(k); }
+    thumbs.set(code, u); return u;
+  }
+  const ready = () => !!(dir || files);
+  return { restore, choose, file, thumb, ready };
+})();
+FOTOS.restore();
+$('bPastaFotos').onclick = async () => { if (await FOTOS.choose()) { const sem = S.products.filter(p => !p.img); if (sem.length) { const ok = await linkProducts(sem); toast(`${ok} de ${sem.length} produtos ganharam foto da pasta`); } } };
 async function photoFromCatalog(p) {
-  for (const u of CAT.imgUrls(p)) { try { return await processPhoto(u, true); } catch (e) { } }
-  return null;
+  const f = await FOTOS.file(p.c); if (!f) return null;
+  const url = URL.createObjectURL(f);
+  try { return await processPhoto(url, true); } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
 }
 // liga cada produto da lista ao banco e baixa a foto (em segundo plano)
 async function linkProducts(list) {
@@ -1832,8 +1913,9 @@ function tidyName(n) {
 (() => {
   const inp = $('iNome'), box = $('catRes'); let res = [], sel = 0, t = 0;
   const show = () => {
-    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
+    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img data-code="${r.p.c}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
     box.classList.toggle('on', res.length > 0 && document.activeElement === inp);
+    box.querySelectorAll('img[data-code]').forEach(async im => { const u = await FOTOS.thumb(im.dataset.code); if (u) im.src = u; else im.style.visibility = 'hidden'; });
   };
   const pick = async r => {
     box.classList.remove('on'); res = [];
@@ -1841,7 +1923,8 @@ function tidyName(n) {
     if (r.p.q) $('iUnid').value = r.p.q;
     S.form.ean = r.p.c; $('iImgPrev').classList.add('busy');
     const img = await photoFromCatalog(r.p); $('iImgPrev').classList.remove('busy');
-    if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); } else toast('Não consegui baixar a foto (sem internet?)');
+    if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); }
+    else toast(FOTOS.ready() ? 'Essa foto não está na pasta de fotos' : 'Nome e peso aplicados. Para a foto, escolha a 📁 Pasta de fotos.');
     $('iPor').focus();
   };
   inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res = inp.value.trim().length >= 3 ? CAT.search(inp.value, 8) : []; sel = 0; show(); }, 110); });
@@ -1856,6 +1939,7 @@ function tidyName(n) {
   box.addEventListener('mousedown', e => { const it = e.target.closest('.cat-it'); if (it && it.dataset.k) { e.preventDefault(); pick(res[+it.dataset.k]); } });
 })();
 $('bFotosBanco').onclick = async () => {
+  if (!FOTOS.ready() && !(await FOTOS.choose())) return;
   const sem = S.products.filter(p => !p.img); if (!sem.length) { toast('Todos os produtos já têm foto'); return; }
   toast('Buscando ' + sem.length + ' fotos no banco…'); const ok = await linkProducts(sem);
   toast(`${ok} de ${sem.length} encontrados no banco. Os outros: use a busca 🔎 ao editar o produto.`);
