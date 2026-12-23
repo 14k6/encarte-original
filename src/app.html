@@ -2316,8 +2316,9 @@ function dropZone(el, cb) {
 // ---- banco de produtos (Open Food Facts): busca e vínculo automático da lista
 const CAT = (() => {
   // catálogo principal + produtos que só têm foto na segunda pasta. onde: 1 = só na principal, 2 = só na segunda, 3 = nas duas
+  // (tambem = códigos com foto nas duas pastas, como as fotos da planilha copiadas para a pasta principal)
   const both = new Set(CATALOGO_EXTRA.tambem || []);
-  const P = [...((CATALOGO && CATALOGO.produtos) || []).map(p => ({ ...p, onde: both.has(p.c) ? 3 : 1 })), ...(CATALOGO_EXTRA.produtos || []).map(p => ({ ...p, onde: 2 }))], N = P.length;
+  const P = [...((CATALOGO && CATALOGO.produtos) || []).map(p => ({ ...p, onde: both.has(p.c) ? 3 : 1 })), ...(CATALOGO_EXTRA.produtos || []).map(p => ({ ...p, onde: both.has(p.c) ? 3 : 2 }))], N = P.length;
   // só sugere e vincula produtos cuja foto está em alguma pasta aberta; sem pasta, vale o catálogo principal
   let available = 1;
   const usable = p => p.onde & available;
@@ -2327,8 +2328,10 @@ const CAT = (() => {
     .replace(/(\d)\s*(ml|mls)\b/g, '$1ml').replace(/(\d)\s*(l|lt|lts|litro|litros)\b/g, '$1l')
     .replace(/(\d)\s*(un|und|unid|unidades?)\b/g, '$1un')
     .replace(/[^a-z0-9.]+/g, ' ').trim();
-  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
-  const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida']);
+  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un', 'sabores', 'tipos', 'variados', 'sortidos', 'long', 'neck', 'fragancias', 'fragrancias']);
+  // mesmo produto com outro nome na loja: "suco em pó" = "refresco em pó"
+  const SYN = { suco: ['refresco'], refresco: ['suco'], catchup: ['ketchup'], ketchup: ['catchup'], sabao: ['lava'], purificador: ['odorizador', 'desodorizador', 'aromatizante'], aerosol: ['aerossol'], aerossol: ['aerosol'] };
+  const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida', 'lager']);
   const VARIANT = new Set(['pack', 'zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
   const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
   let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
@@ -2364,6 +2367,7 @@ const CAT = (() => {
     if (idx.has(t) && (t.length < 4 || /\d/.test(t))) out = [t];
     else {
       out = idx.has(t) ? [t] : [];
+      for (const y of SYN[t] || []) if (idx.has(y)) out.push(y);
       if (t.length >= 3 && !/\d/.test(t)) {
         let lo = 0, hi = vocab.length; while (lo < hi) { const m = (lo + hi) >> 1; if (vocab[m] < t) lo = m + 1; else hi = m; }
         for (let k = lo; k < vocab.length && vocab[k].startsWith(t) && out.length < 12; k++) if (vocab[k] !== t) out.push(vocab[k]);
@@ -2408,12 +2412,16 @@ const CAT = (() => {
       // "maçã" é a fruta: refrigerante só vale sem ser pedido quando há marca ou volume na busca
       const soda = nt[0] === 'refrigerante' && missing.includes(nt[0]) && !qBrand.length && !qt.some(t => /^\d.*l$/.test(t));
       const typeMiss = soda || nt.length && !NEUTRAL.has(nt[0]) && !/\d/.test(nt[0]) && missing.includes(nt[0]) ? 1 : 0;
+      // o tipo pedido (1ª palavra da busca) tem que estar no produto: "lasanha" não é "espaguete"
+      const q0 = qt[0], qTypeMiss = q0 && !/\d/.test(q0) && !NEUTRAL.has(q0) && !(brandTok && brandTok.has(q0)) && !nt.some(x => x === q0 || expand(q0).includes(x)) ? 1 : 0;
+      // combinação de produtos ("queijo + vinho") só se a busca também tiver "+"
+      const combo = /\+/.test(p.n) && !/\+/.test(q) ? 1 : 0;
       // peso/volume igual ao pedido ganha
       const qNum = qt.filter(t => /^\d/.test(t)), pq = new Set(toks(p.q + ' ' + p.n));
       const sizeOk = qNum.length ? (qNum.every(t => pq.has(t)) ? .06 : -.08) : 0;
       // marca pedida e não encontrada no produto: Tirol ≠ Président
       const all = new Set(toks(p.n + ' ' + p.m)), noBrand = qBrand.filter(b => !all.has(b)).length;
-      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant - .15 * typeMiss - .2 * multi + sizeOk + .05 * (1 - i / N) });
+      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant - .15 * typeMiss - .2 * multi - .3 * qTypeMiss - .3 * combo + sizeOk + .05 * (1 - i / N) });
     }
     res.sort((a, b) => b.score - a.score); return res.slice(0, limit);
   }
