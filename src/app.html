@@ -8,6 +8,8 @@
 <style>
 @font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,__ANTON__) format('woff2');}
 @font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,__ARCHIVO__) format('woff2');}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,__ARIMO400__) format('woff2');}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:700;src:url(data:font/woff2;base64,__ARIMO700__) format('woff2');}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:#EFEEE9;font-family:'Archivo',system-ui,sans-serif;color:#1A1814;font-size:13px}
@@ -178,6 +180,24 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
 #startStore{align-self:center}
 .stage.starting>:not(#startScreen){display:none!important}
 #ov.fixed{cursor:default;touch-action:auto}
+#ov.pickp{cursor:pointer}
+#ov.fields{cursor:default}
+.fld{position:absolute;border:1.5px dashed #1D6FE0;cursor:move;border-radius:3px}
+.fld i{position:absolute;left:-1px;top:-1px;font:800 8px Archivo;padding:1px 4px;color:#fff;background:#1D6FE0;border-radius:3px 0 3px 0;opacity:.85}
+.fld.name i,.fld.price i,.fld.text i{display:none;top:-14px}.fld:hover>i,.fld.on>i{display:block}
+.fld.name{border-color:#0B7A3B}.fld.name i{background:#0B7A3B}
+.fld.price{border-color:#C1121F}.fld.price i{background:#C1121F}
+.fld.text{border-color:#7A3BB8}.fld.text i{background:#7A3BB8}
+.fld.all{border:1px solid rgba(26,24,20,.35);cursor:default}
+.fld.all i{left:auto;right:0;top:0;font-size:11px;padding:2px 7px;background:#1A1814;border-radius:0 3px 0 6px;cursor:move;z-index:3}
+.fld.on{border-style:solid;border-width:2.5px;background:rgba(29,111,224,.08);z-index:2}
+.fld .h{position:absolute;width:12px;height:12px;background:#fff;border:2.5px solid #1A1814;border-radius:4px}
+.mod{position:relative}.mod .mb{display:flex;flex-direction:column;gap:3px}
+.mod .mb button{border:0;background:#EDEAE0;border-radius:5px;width:19px;height:19px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+.mod .th{height:42px}.mod b{overflow-wrap:anywhere}
+#tplText,#tplName{width:100%;border:1px solid #DDD8CC;border-radius:8px;padding:8px 10px;background:#fff}
+#tplText{min-height:62px}
+#tplSel,#tplProps{display:flex;flex-direction:column;gap:9px}#tplSel[hidden],#tplProps[hidden]{display:none}
 #message{max-width:540px}
 #messageText{height:45dvh;line-height:1.5;font-size:14px}
 #outputs{gap:14px}
@@ -260,7 +280,36 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         <div class="themes" id="themes"></div>
         <div class="sub">PEÇA</div>
         <div class="chips" id="fmts"></div>
-        <label class="upl" id="uplBg">⬆ Subir sua arte (ou arraste / Ctrl+V)<input type="file" id="fBg" accept="image/*" hidden></label>
+        <label class="upl" id="uplBg">⬆ Subir sua arte (ou arraste / Ctrl+V)<input type="file" id="fBg" accept="image/*,.svg,.zip" multiple hidden></label>
+        <div class="hint">Imagem vira fundo. <b>SVG do Canva</b> (ou ZIP com vários) vira modelo editável, com foto, nome e preço reconhecidos.</div>
+        <div id="libBoxT" class="sub" hidden>MEUS MODELOS</div>
+        <div class="themes" id="libBox"></div>
+      </div>
+
+      <!-- MODELO EDITAVEL (SVG) -->
+      <div class="sec" id="tplTools" hidden>
+        <div class="st">Modelo</div>
+        <div class="status ok" id="tplInfo"></div>
+        <input type="text" id="tplName" maxlength="60" aria-label="Nome do modelo">
+        <label class="chk"><input type="checkbox" id="tplEdit"> Editar os campos na arte</label>
+        <div class="hint" id="tplHint" hidden>Clique em FOTO, NOME, PREÇO ou TEXTO para mover e redimensionar. Pelo número, o campo inteiro anda junto. Delete exclui e Ctrl+Z desfaz.</div>
+        <div id="tplSel" hidden>
+          <div class="sub" id="tplSelT"></div>
+          <div id="tplProps">
+            <textarea id="tplText" aria-label="Texto da arte"></textarea>
+            <div class="row"><label>Tamanho</label><input type="range" id="tplSize" min="8" max="200"><output id="oTplSize"></output></div>
+            <div class="row"><label>Cor da letra</label><input type="color" class="sw" id="tplColor"><span class="grow"></span></div>
+            <div class="row" id="tplBgRow"><label class="chk"><input type="checkbox" id="tplBgOn"> Etiqueta</label><input type="color" class="sw" id="tplBg" aria-label="Cor da etiqueta"></div>
+            <div class="chips" id="tplAl"></div>
+          </div>
+          <div class="btns"><button class="btn" id="tplDel">Excluir campo</button></div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="tplAdd">+ Campo de produto</button>
+          <label class="btn">+ Página (SVG)<input type="file" id="tplPgAdd" accept=".svg,.zip" multiple hidden></label>
+          <button class="btn" id="tplPgDel">Remover página</button>
+          <button class="btn" id="tplOrig">Usar produtos do arquivo</button>
+        </div>
       </div>
 
       <!-- 2. AREAS -->
@@ -284,7 +333,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
       </div>
 
       <!-- 3. DIAGRAMACAO -->
-      <div class="sec">
+      <div class="sec" id="laySec">
         <div class="st">Diagramação</div>
         <div class="sub">TAMANHO DOS ITENS</div>
         <div class="chips" id="dens"></div>
@@ -342,10 +391,12 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         <label class="upl" id="startDrop">
           <b>Suba a arte do encarte</b>
           <span>A ferramenta encontra as áreas livres e já diagrama os produtos.</span>
-          <span class="btn pri">Escolher imagem</span>
-          <small>ou arraste o arquivo para cá, ou cole com Ctrl+V</small>
-          <input type="file" id="fStart" accept="image/*" hidden>
+          <span class="btn pri">Escolher arquivo</span>
+          <small>Imagem ou SVG do Canva. Também dá para arrastar para cá ou colar com Ctrl+V</small>
+          <input type="file" id="fStart" accept="image/*,.svg,.zip" multiple hidden>
         </label>
+        <div class="sub" id="startLibT" hidden>MEUS MODELOS</div>
+        <div class="themes" id="startLib"></div>
         <div class="sub">OU COMECE COM UMA ARTE PRONTA</div>
         <div class="themes" id="startThemes"></div>
         <button class="btn" id="startStore">Usar o modelo da loja, sem arte</button>
@@ -436,6 +487,7 @@ const S = {
   showZones: false, showMask: false,
   products: SAMPLE.slice(0, 9), nextId: 13,
   page: 0, editId: null, form: { img: null },
+  tpl: null, // modelo editável vindo de SVG (ver modelos.js)
 };
 
 // ------------------------------------------------------------------ util
@@ -1020,6 +1072,7 @@ function pageCapacity(g) {
 }
 // divide os itens de uma página entre as áreas, proporcional à capacidade
 function layoutPage(items, g, capInfo) {
+  if (S.tpl) return tplItems(items);
   const { zs, caps } = capInfo;
   if (!zs.length) return null;
   const slots = items.reduce((a, p) => a + slotsOf(p), 0);
@@ -1065,6 +1118,7 @@ function fillPages(limit, g, capInfo) {
   return pages;
 }
 function paginate() {
+  if (S.tpl) return tplPaginate();
   computeAutoDest(); computeBand();
   const g = geom(), capInfo = pageCapacity(g);
   if (!S.zones.length) return { pages: [S.products], g, capInfo };
@@ -1300,6 +1354,7 @@ function drawDe(ctx, p, x, yBase, size, centerWidth) {
   ctx.beginPath(); ctx.moveTo(x, yBase - size * .32); ctx.lineTo(x + tw, yBase - size * .32); ctx.stroke();
 }
 function renderPage(ctx, items) {
+  if (S.tpl) return drawTplPage(ctx, S.tpl.pages[items.tp || 0], items);
   ctx.clearRect(0, 0, S.bgW, S.bgH);
   if (S.branded) drawStore(ctx);
   else if (BG_IMG) ctx.drawImage(BG_IMG, 0, 0, S.bgW, S.bgH);
@@ -1334,7 +1389,7 @@ function render() {
   const items = layoutPage(pages[S.page], LAYOUT.g, capInfo) || [];
   renderPage(ctx, items);
   if (!S.branded && S.showMask && MASK) drawMask();
-  drawOverlay(items);
+  if (S.tpl) drawTplOverlay(); else drawOverlay(items);
   // abas
   $('tabs').innerHTML = pages.map((pg, i) => `<div class="tab ${i === S.page ? 'on' : ''}" data-p="${i}">Página ${i + 1} <i>· ${pg.length}</i></div>`).join('');
   // status
@@ -1349,7 +1404,7 @@ function render() {
   else st = `<div class="status ok">${esc(S.bgLabel)} ✓<small>${zc} área${zc > 1 ? 's' : ''} livre${zc > 1 ? 's' : ''}${S.detInfo === 'ok' ? ' · certeza ' + S.detConf + '%' : ' · marcada à mão'} · cabem ${capTxt} legíveis · arte ${S.bgW}×${S.bgH}</small></div>`;
   $('detStatus').innerHTML = st;
   const sz = { grande: 'grandes', media: 'médios', compacta: 'compactos' }[S.lay.density];
-  $('legend').textContent = `Itens ${sz} · ${capTxt} ${S.lay.perPage ? '(fixo)' : '(automático)'}`;
+  $('legend').textContent = S.tpl ? `Modelo · ${capInfo.total} campos nesta página` : `Itens ${sz} · ${capTxt} ${S.lay.perPage ? '(fixo)' : '(automático)'}`;
   renderSide();
   save();
 }
@@ -1373,6 +1428,7 @@ function drawOverlay(items) {
 // ---- arrastar / redimensionar áreas
 let drag = null;
 ov.addEventListener('pointerdown', e => {
+  if (S.tpl) return tplDown(e);
   if (S.branded || (!S.showZones && !pickMode)) return;
   const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
   if (pickMode) {
@@ -1393,6 +1449,7 @@ ov.addEventListener('pointerdown', e => {
   ov.setPointerCapture(e.pointerId); e.preventDefault();
 });
 ov.addEventListener('pointermove', e => {
+  if (S.tpl) return tplMove(e);
   if (!drag) return;
   const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
   if (drag.i === -1) {
@@ -1411,6 +1468,7 @@ ov.addEventListener('pointermove', e => {
   scheduleRender();
 });
 ov.addEventListener('pointerup', () => {
+  if (S.tpl) return tplUp();
   if (drag && drag.i === -1) {
     const b = drag.box; drag = null;
     if (b && b.w * VIEW_K > 14 && b.h * VIEW_K > 14) { addSelection(b); }
@@ -1449,19 +1507,19 @@ const HIST = [];
 function pushHist() { HIST.push(JSON.stringify(S.zones)); if (HIST.length > 40) HIST.shift(); }
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && HIST.length) { S.zones = JSON.parse(HIST.pop()); render(); toast('Desfeito'); e.preventDefault(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && HIST.length) { if (S.tpl) tplUndo(); else { S.zones = JSON.parse(HIST.pop()); render(); } toast('Desfeito'); e.preventDefault(); }
 });
 // colar imagem (Ctrl+V) ou soltar arquivo na área central = nova arte
 document.addEventListener('paste', async e => {
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
   const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
-  if (f) { setBackground(await readFile(f), 'Arte colada', true); }
+  if (f) { if (isSvg(f)) importSvgs([f]); else setBackground(await readFile(f), 'Arte colada', true); }
 });
 {
   const st = document.querySelector('.stage');
   st.addEventListener('dragover', e => { e.preventDefault(); st.style.outline = '3px dashed var(--accent)'; });
   st.addEventListener('dragleave', e => { if (e.target === st) st.style.outline = ''; });
-  st.addEventListener('drop', async e => { e.preventDefault(); st.style.outline = ''; const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) setBackground(await readFile(f), f.name.replace(/\.[^.]+$/, ''), true); });
+  st.addEventListener('drop', async e => { e.preventDefault(); st.style.outline = ''; const fs = [...e.dataTransfer.files]; if (fs.length) openArt(fs); });
 }
 
 // ---- modelo da loja
@@ -1531,6 +1589,7 @@ function drawStore(c) {
 
 function useStore(format) {
   showStart(false);
+  S.tpl = null;
   S.branded = true;
   S.custom = false;
   S.bgSrc = null;
@@ -1553,7 +1612,7 @@ function showStart(on) {
 }
 $('startThemes').onclick = e => { const t = e.target.closest('.theme'); if (t) pickTheme(+t.dataset.i); };
 $('startStore').onclick = () => { useStore('Feed'); showPanel('store'); };
-$('fStart').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; setBackground(await readFile(f), f.name.replace(/\.[^.]+$/, ''), true); };
+$('fStart').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openArt(fs); };
 function showPanel(id) {
   for (const button of $('nav').children) {
     const active = button.dataset.panel === id;
@@ -1584,6 +1643,7 @@ $('removeLogo').onclick = () => { S.store.logo = null; render(); };
 // ---- carregar arte
 async function setBackground(src, label, custom) {
   showStart(false);
+  S.tpl = null;
   S.branded = false;
   S.showZones = true;
   HIST.length = 0;
@@ -1667,6 +1727,7 @@ function renderSide() {
   $('storeForm').hidden = false;
   $('activateStore').hidden = S.branded;
   $('areaTools').hidden = S.branded;
+  renderTplSide();
   $('removeLogo').hidden = !S.store.logo;
   $('dateError').textContent = dateError();
   $('dateError').hidden = !dateError();
@@ -1676,9 +1737,9 @@ function renderSide() {
   $('size').textContent = S.bgW + ' × ' + S.bgH + ' px';
   $('themes').innerHTML = '<button class="theme ' + (S.branded ? 'on' : '') + '" data-store="true"><b>Modelo da loja</b></button>' + THEMES.map((t, i) => `<div class="theme ${!S.branded && !S.custom && i === S.themeIdx ? 'on' : ''}" data-i="${i}"><div class="th" style="background-image:url('${t.thumb}')"></div><div><b>${t.nome}</b><span>${Object.keys(t.formatos).join(' · ')}</span></div></div>`).join('');
   const t = THEMES[S.themeIdx];
-  const formats = S.branded ? ['Feed', 'Story'] : S.custom ? ['Arte própria'] : Object.keys(t.formatos);
+  const formats = S.branded ? ['Feed', 'Story'] : S.custom ? [S.tpl ? 'Modelo' : 'Arte própria'] : Object.keys(t.formatos);
   for (const key of ['fmts', 'previewFormats']) {
-    chips($(key), formats.map(k => [k, k]), S.custom ? 'Arte própria' : S.fmtKey, k => {
+    chips($(key), formats.map(k => [k, k]), S.custom ? (S.tpl ? 'Modelo' : 'Arte própria') : S.fmtKey, k => {
       if (S.custom || S.fmtKey === k) return;
       if (S.branded) return useStore(k);
       S.fmtKey = k;
@@ -1729,8 +1790,8 @@ function fillForm(p) {
 
 // ---- eventos
 $('themes').onclick = e => { const t = e.target.closest('.theme'); if (t?.dataset.store) useStore(S.fmtKey); else if (t) pickTheme(+t.dataset.i); };
-$('fBg').onchange = async e => { const f = e.target.files[0]; if (!f) return; const url = await readFile(f); e.target.value = ''; setBackground(url, f.name.replace(/\.[^.]+$/, ''), true); };
-dropZone($('uplBg'), async files => { const url = await readFile(files[0]); setBackground(url, files[0].name.replace(/\.[^.]+$/, ''), true); });
+$('fBg').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openArt(fs); };
+dropZone($('uplBg'), openArt);
 $('sens').oninput = e => { const v = +e.target.value; if (S.det.mode === 'cor') S.det.tol = v; else S.det.sens = v; $('oSens').textContent = v; if (S.det.mode !== 'varinha') { detect(); scheduleRender(); } };
 $('marg').oninput = e => { S.det.margin = +e.target.value; $('oMarg').textContent = S.det.margin + '%'; if (S.det.mode !== 'varinha') { detect(); scheduleRender(); } };
 $('detColor').oninput = e => { S.det.color = e.target.value; detect(); scheduleRender(); };
@@ -2128,7 +2189,7 @@ const XL = (() => {
     const o = { start: f(y1, m1, d1), end: f(y2, m2, d2) };
     return o.end >= o.start ? o : null;
   }
-  return { read, analyze, validDates, cleanName };
+  return { unzip, read, analyze, validDates, cleanName };
 })();
 let XL_BOOK = null, XL_VALID = null;
 function showSheet(i) {
@@ -2196,7 +2257,7 @@ $('bClearProds').onclick = () => {
 function dropZone(el, cb) {
   el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag'); });
   el.addEventListener('dragleave', () => el.classList.remove('drag'));
-  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drag'); const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/')); if (fs.length) cb(fs); });
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drag'); const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/') || /\.(svg|zip)$/i.test(f.name)); if (fs.length) cb(fs); });
 }
 
 // ---- banco de produtos (Open Food Facts): busca e vínculo automático da lista
@@ -2569,7 +2630,7 @@ $('copyMessage').onclick = async () => {
 async function download(all) {
   const pages = checkedPages(all);
   if (!pages) return;
-  if (!S.branded && !BG_IMG) return toast('Aguarde a arte carregar.');
+  if (!S.branded && !S.tpl && !BG_IMG) return toast('Aguarde a arte carregar.');
   if (pages.some(pg => layoutPage(pg, LAYOUT.g, LAYOUT.capInfo)?.length !== pg.length)) {
     showPanel('art');
     return toast('Ajuste a área para caberem os produtos.');
@@ -2579,6 +2640,7 @@ async function download(all) {
   try {
     const photos = products.map(p => p.img).filter(Boolean);
     if (S.branded && S.store.logo) photos.push(S.store.logo);
+    if (S.tpl) photos.push(...S.tpl.pages.map(p => p.bg));
     await Promise.all([...new Set(photos)].map(src => {
       prodImg({ img: src });
       return IMG_CACHE.get(src).decode();
@@ -2601,6 +2663,7 @@ $('bExpAll').onclick = () => download(true);
 function snapshot() {
   const o = { v: 2, branded: S.branded, store: S.store, demo: S.demo, themeIdx: S.themeIdx, fmtKey: S.fmtKey, custom: S.custom, det: S.det, zones: S.zones, lay: S.lay, products: S.products, nextId: S.nextId };
   if (S.custom) { o.bgSrc = S.bgSrc; o.bgLabel = S.bgLabel; }
+  if (S.tpl) o.tpl = S.tpl;
   return o;
 }
 // Salvamento automático no IndexedDB do navegador: guarda arte e fotos sem o limite de ~5 MB do localStorage.
@@ -2661,6 +2724,7 @@ async function restore(o) {
   S.themeIdx = clamp(o.themeIdx || 0, 0, THEMES.length - 1); S.fmtKey = o.fmtKey || 'Feed';
   const lay = { ...S.lay }, zones = o.zones;
   if (o.branded) return useStore(S.fmtKey);
+  if (o.tpl?.pages?.length) { await loadTplFonts(); applyTpl(o.tpl); if (!LIB.list.some(m => m.id === o.tpl.id)) LIB.put(o.tpl).catch(() => { }); return render(); }
   if (o.custom && o.bgSrc) await setBackground(o.bgSrc, o.bgLabel || 'Arte própria', true);
   else { const t = THEMES[S.themeIdx]; if (!t.formatos[S.fmtKey]) S.fmtKey = Object.keys(t.formatos)[0]; await setBackground(t.formatos[S.fmtKey], t.nome + ' · ' + S.fmtKey, false); }
   S.showZones = true;
@@ -2671,10 +2735,12 @@ $('bSave').onclick = () => { const b = new Blob([JSON.stringify(snapshot())], { 
 $('fOpen').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; try { await restore(JSON.parse(await f.text())); toast('Projeto aberto'); } catch (err) { toast('Arquivo inválido'); } };
 window.addEventListener('resize', scheduleRender);
 
+/*__MODELOS__*/
 // ---- início
 (async () => {
   await document.fonts.load('400 40px Anton'); await document.fonts.load('800 40px Archivo');
   // projeto salvo: primeiro o IndexedDB; se não houver, o formato antigo (localStorage)
+  await LIB.load();
   let saved = null;
   try { saved = await dbGet(); } catch { }
   if (!saved) { try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { } }
