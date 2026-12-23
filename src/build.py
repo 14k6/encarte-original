@@ -13,6 +13,8 @@ themes=[
 ]
 s=open(D+'/app.html',encoding='utf-8').read()
 s=s.replace('__ANTON__',b64(F+'anton-latin.woff2')).replace('__ARCHIVO__',b64(F+'archivo-latin.woff2'))
+s=s.replace('__ARIMO400__',b64(F+'arimo-latin-400-normal.woff2')).replace('__ARIMO700__',b64(F+'arimo-latin-700-normal.woff2'))
+s=s.replace('/*__MODELOS__*/',open(D+'/modelos.js',encoding='utf-8').read())
 s=s.replace('__THEMES__',json.dumps(themes,ensure_ascii=False))
 cat=os.path.join(D,'..','catalogo','produtos.json')
 s=s.replace('__CATALOGO__',open(cat,encoding='utf-8').read() if os.path.exists(cat) else '{"produtos":[]}')

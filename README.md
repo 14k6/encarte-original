@@ -22,6 +22,17 @@ Quando os produtos passam de uma página, eles são divididos por igual: 13 iten
 - **Preço e nome como nos encartes de verdade:** KG ou UN aparece embaixo dos centavos quando o peso é "kg" ou "un". O nome fica curto em negrito e a linha cinza mostra marca e embalagem (a marca vem sozinha do banco de fotos).
 - **Recortar com IA:** no formulário do produto, o botão ✨ Recortar com IA tira o fundo de fotos com cenário, mão ou sombra. Roda no seu computador, sem internet (cerca de 3 s por foto), e tem Desfazer. Para fundo branco liso, o recorte automático de sempre costuma ser melhor. Modelo U2-Netp (Apache-2.0) com ONNX Runtime Web (MIT); licenças em `src/vendor/licencas/`.
 
+## Modelos editáveis a partir de SVG (Canva)
+
+Suba um `.svg` (ou um `.zip` com vários) no mesmo lugar da arte. A ferramenta reconhece, em cada caixa, a **foto**, o **nome** e o **preço** (com etiqueta), tira tudo isso do fundo e cria um modelo editável. O que já estava no arquivo entra na lista de ofertas.
+
+- **Trocar a semana:** abra a planilha ou edite a lista. Os produtos entram nos campos, na ordem da lista. O que passa do total de campos abre outra página do modelo.
+- **Editar os campos:** em Arte e layout → Modelo, marque "Editar os campos na arte". Arraste, redimensione, mude cor, tamanho e etiqueta. O número move o campo inteiro. Delete exclui e Ctrl+Z desfaz.
+- **Validade:** textos da arte como "Ofertas válidas até..." usam as datas de Minha loja (ou da planilha).
+- **Meus modelos:** ficam salvos neste navegador. O `+` junta outro modelo como página do que está aberto. "Salvar projeto" leva o modelo junto.
+- **Limites:** `.psd` não abre direto; exporte em SVG. Letra desenhada é lida nas fontes Arimo/Arial, Archivo e Anton; outras fontes podem ficar no fundo, sem virar campo. Texto vivo (`<text>`) é lido em qualquer fonte. SVG sem preço vira arte de fundo comum.
+- Código em `src/modelos.js`. Fonte Arimo com licença OFL em `src/fonts/arimo-OFL.txt`.
+
 ## Campanha da semana
 
 1. Em **Minha loja**, personalize o modelo com nome, logotipo, cor, título, validade e contato. A prévia alterna entre Feed e Story. Para projetos com outra arte, use **Usar modelo da loja** para aplicar a identidade.
@@ -77,5 +88,6 @@ As áreas podem ser arrastadas, redimensionadas, apagadas ou desenhadas à mão.
 
 ## Código
 - `src/app.html`: código da ferramenta (HTML + JS puro, sem dependências).
+- `src/modelos.js`: leitura de SVG e modelos editáveis; o `build.py` junta no HTML.
 - `src/build.py`: junta as artes de `assets/temas/` e as fontes de `src/fonts/` em `dist/encarte-studio-pro.html`. Rode `python3 src/build.py` (precisa de Python 3 + Pillow).
 - `assets/algoritmo-grade-prototipo.js`: algoritmo do protótipo anterior, só para referência.
