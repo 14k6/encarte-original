@@ -43,11 +43,11 @@ As áreas podem ser arrastadas, redimensionadas, apagadas ou desenhadas à mão.
 - Foto: tira o fundo branco automaticamente e corta as sobras para o produto aparecer maior.
 
 ## Banco de produtos (fotos automáticas)
-- `catalogo/produtos.json`: 28 mil produtos vendidos no Brasil (código de barras, nome, marca, peso, categoria e foto), vindos do **Open Food Facts** (dados ODbL, fotos CC BY-SA, uso comercial permitido com crédito).
-- Ao **colar a lista**, cada linha é procurada no banco pelo nome + marca + peso (ou pelo código de barras). Se achar com segurança, a foto entra sozinha, já sem fundo. Na dúvida ele **não** vincula (melhor sem foto do que foto errada).
-- No formulário, ao digitar o nome aparecem os produtos do banco com foto (corrige erro de digitação: "cocq cola 2l" acha a Coca-Cola 2 L comum). Enter ou clique aplica nome, peso e foto. Versões como zero, light, kit e retornável só aparecem primeiro se você digitar.
-- No "Colar planilha", a coluna Revisão já mostra qual produto do banco foi achado antes de aplicar, e os nomes digitados com erro são corrigidos. "Buscar fotos no banco para quem está sem foto" tenta de novo para a lista inteira.
-- As fotos ficam em `catalogo/imagens/<código de barras>.jpg` (28 mil, 400 px). O site puxa daqui pelo GitHub e, se faltar, do images.openfoodfacts.org. Para atualizar o banco: baixe o dump `en.openfoodfacts.org.products.csv.gz`, filtre o Brasil e rode `python3 catalogo/montar_catalogo.py br.csv`, depois `python3 src/build.py`.
+- `catalogo/produtos.json`: 14.324 produtos do catálogo do Pão de Açúcar (código de barras, nome, marca, peso) e `catalogo/imagens/<código>.webp`: foto de estúdio de cada um, 600 px, **fundo transparente**.
+- No formulário, ao digitar o nome aparecem os produtos do banco com foto (corrige erro de digitação: "cocq cola 2l" acha a Coca-Cola 2 L comum). Enter ou clique aplica nome, peso e foto. Versões como zero, light, kit, pack e retornável só aparecem primeiro se você digitar.
+- No "Colar planilha", a coluna Revisão mostra qual produto do banco foi achado antes de aplicar; os nomes digitados com erro são corrigidos. Na dúvida ele **não** vincula (melhor sem foto que foto errada).
+- As fotos são carregadas do GitHub (raw.githubusercontent.com, branch main).
+- Para atualizar: coletar o catálogo em /tmp/pda (produtos.jsonl, det/, img/) e rodar `python3 catalogo/montar_catalogo.py /tmp/pda`, depois `python3 src/build.py`.
 
 ## Exportar e salvar
 - "Baixar página" / "Baixar todas": PNG no tamanho real da arte.
