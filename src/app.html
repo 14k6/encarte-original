@@ -324,6 +324,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           <input type="text" id="iUnid" placeholder="Peso / unidade (ex: 5kg · UND)">
           <div class="g2"><input type="text" id="iDe" inputmode="decimal" placeholder="De (13,49)"><input type="text" id="iPor" inputmode="decimal" placeholder="Por (9,99) *"></div>
           <label class="upl" id="uplProd" style="justify-content:flex-start;padding:8px"><span class="pt no" id="iImgPrev" style="width:34px;height:34px;border-radius:7px;border:1px dashed #CFC9BA;background:#fff center/contain no-repeat;flex:none"></span><span>Foto do produto</span><input type="file" id="fProd" accept="image/*" hidden></label>
+          <div class="row" id="iaRow" hidden><button class="btn" id="bIA" title="Inteligência artificial que roda no seu computador, sem internet">✨ Recortar com IA</button><button class="btn" id="bIAUndo" hidden>Desfazer recorte</button></div>
           <label class="chk"><input type="checkbox" id="cRmBg" checked> Tirar fundo branco da foto automaticamente</label>
           <label class="chk"><input type="checkbox" id="iDest"> Produto em destaque ★</label>
           <button class="btn pri" id="bAdd" style="padding:10px">Adicionar</button>
@@ -388,6 +389,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
 </dialog>
 
 <script>const THEMES = __THEMES__;</script>
+<script>/*__RECORTE_IA__*/</script>
 <script>const CATALOGO = __CATALOGO__;</script>
 <script>
 'use strict';
@@ -1638,10 +1640,11 @@ function renderSide() {
   $('formTitle').textContent = ed ? 'Editar produto' : 'Adicionar produto';
   $('bAdd').textContent = ed ? 'Salvar alterações' : 'Adicionar';
   const fi = S.form.img; $('iImgPrev').style.backgroundImage = fi ? `url('${fi}')` : '';
+  $('iaRow').hidden = !(window.RecorteIA && fi); $('bIAUndo').hidden = !S.form.undo;
 }
 function fillForm(p) {
   $('iNome').value = p ? p.nome : ''; $('iUnid').value = p ? p.unid : ''; $('iDe').value = p ? p.de : ''; $('iPor').value = p ? p.por : '';
-  $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null; S.form.ean = p ? p.ean : null;
+  $('iDest').checked = p ? !!p.dest : false; S.form.img = p ? p.img : null; S.form.ean = p ? p.ean : null; S.form.raw = null; S.form.undo = null;
 }
 
 // ---- eventos
@@ -1677,8 +1680,22 @@ $('plist').onclick = e => {
   render();
 };
 function goToProduct(id) { const pg = LAYOUT.pages.findIndex(pg => pg.some(p => p.id === id)); if (pg >= 0) S.page = pg; }
-$('fProd').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; S.form.img = await processPhoto(await readFile(f), $('cRmBg').checked); renderSide(); };
-dropZone($('uplProd'), async files => { S.form.img = await processPhoto(await readFile(files[0]), $('cRmBg').checked); renderSide(); });
+$('fProd').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; S.form.raw = await readFile(f); S.form.undo = null; S.form.img = await processPhoto(S.form.raw, $('cRmBg').checked); renderSide(); };
+dropZone($('uplProd'), async files => { S.form.raw = await readFile(files[0]); S.form.undo = null; S.form.img = await processPhoto(S.form.raw, $('cRmBg').checked); renderSide(); });
+// Recorte com IA (U2-Netp + ONNX Runtime Web, embutidos; roda offline). Opcional por foto, com desfazer:
+// para fundo branco liso o método automático costuma ser melhor; a IA ajuda em foto com cenário, mão ou sombra.
+$('bIA').onclick = async () => {
+  if (!window.RecorteIA || !S.form.img) return;
+  const b = $('bIA'); b.disabled = true; b.textContent = 'Recortando…';
+  try {
+    const img = await loadImg(S.form.raw || S.form.img);
+    const c = await RecorteIA.recortar(img);
+    const out = await processPhoto(c.toDataURL('image/png'), false);
+    S.form.undo = S.form.img; S.form.img = out; toast('Fundo removido. Confira a foto; se piorou, use Desfazer.');
+  } catch { toast('Não deu para recortar esta foto.'); }
+  b.disabled = false; b.textContent = '✨ Recortar com IA'; renderSide();
+};
+$('bIAUndo').onclick = () => { if (S.form.undo) { S.form.img = S.form.undo; S.form.undo = null; renderSide(); } };
 function closeProduct() {
   $('productForm').hidden = true;
   S.editId = null;

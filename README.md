@@ -17,6 +17,8 @@ Quando os produtos passam de uma página, eles são divididos por igual: 13 iten
 - **Destaque automático:** as ofertas com maior desconto (pelo menos 15%) viram destaque e ganham um selo de "-X%". Uma a cada 8 produtos. Se você marcar ★ à mão, vale só a sua escolha.
 - **Faixa da loja na sua arte:** se você preencher a aba Minha loja (logo, nome, validade, contato), uma faixa com esses dados entra na base da área branca, sem cobrir avisos que a arte já tem. Se houver bebida alcoólica na página, a faixa leva o aviso "Beba com moderação".
 
+- **Recortar com IA:** no formulário do produto, o botão ✨ Recortar com IA tira o fundo de fotos com cenário, mão ou sombra. Roda no seu computador, sem internet (cerca de 3 s por foto), e tem Desfazer. Para fundo branco liso, o recorte automático de sempre costuma ser melhor. Modelo U2-Netp (Apache-2.0) com ONNX Runtime Web (MIT); licenças em `src/vendor/licencas/`.
+
 ## Campanha da semana
 
 1. Em **Minha loja**, personalize o modelo com nome, logotipo, cor, título, validade e contato. A prévia alterna entre Feed e Story. Para projetos com outra arte, use **Usar modelo da loja** para aplicar a identidade.
