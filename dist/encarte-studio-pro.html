@@ -1332,7 +1332,9 @@ function drawCard(ctx, it) {
     const iw = w * .46, ix = x + pad, tx = x + iw + pad * 1.2, tw = x + w - pad - tx;
     const sh = it.sec ? drawSection(ctx, it.sec, ix, y + pad, u, w - pad * 2) + u * .02 : 0;
     drawPhoto(ctx, p, ix, y + pad + sh, iw - pad, h - pad * 2 - sh);
-    const nm = fitName(ctx, NP.nome.toUpperCase(), tw, Math.round(nameSize * 1.05), minName, 3);
+    // no destaque, o selo de desconto fica no canto de cima: o nome não pode passar por baixo dele
+    const nw = it.dest && discountOf(p) >= .1 ? Math.max(tw * .55, x + w - u * .32 - tx) : tw;
+    const nm = fitName(ctx, NP.nome.toUpperCase(), nw, Math.round(nameSize * 1.05), minName, 3);
     const lh = nm.size * 1.1;
     const ph = drawPriceMeasure(u, tw);
     const blockH = lh * nm.lines.length + (NP.extra ? unitSize * 1.4 : 0) + (hasDe ? deSize * 1.3 : 0) + u * .05 + ph;
