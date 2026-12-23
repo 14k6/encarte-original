@@ -95,6 +95,9 @@ textarea{resize:vertical;min-height:90px;font-size:12px}
 #ov{position:absolute;inset:0}
 #ov.pick{cursor:crosshair}
 .zone{position:absolute;border:2.5px dashed #FF3B6B;border-radius:10px;cursor:move;background:rgba(255,59,107,.04)}
+#ov.over-item,#ov.over-item .zone{cursor:grab}#ov.dragging,#ov.dragging .zone{cursor:grabbing}
+.itemGhost{position:absolute;border:3px solid #1A73E8;border-radius:12px;background:rgba(26,115,232,.12);pointer-events:none;z-index:5}
+.itemDrop{position:absolute;border:3px dashed #1A73E8;border-radius:12px;background:rgba(26,115,232,.08);pointer-events:none;z-index:4}
 .zone.draw{border-style:solid;background:rgba(255,59,107,.12)}
 #ov .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1A1814;color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #ov{cursor:crosshair}
@@ -1389,6 +1392,7 @@ function render() {
   const wr = $('wrap'); wr.style.width = (S.bgW * VIEW_K) + 'px'; wr.style.height = (S.bgH * VIEW_K) + 'px';
   if (cv.width !== S.bgW || cv.height !== S.bgH) { cv.width = S.bgW; cv.height = S.bgH; }
   const items = layoutPage(pages[S.page], LAYOUT.g, capInfo) || [];
+  PAGE_ITEMS = items;
   renderPage(ctx, items);
   if (!S.branded && S.showMask && MASK) drawMask();
   if (S.tpl) drawTplOverlay(); else drawOverlay(items);
@@ -1427,10 +1431,25 @@ function drawOverlay(items) {
     <div class="h nw" data-h="nw"></div><div class="h ne" data-h="ne"></div><div class="h sw" data-h="sw"></div><div class="h se" data-h="se"></div></div>`).join('');
 }
 
+// ---- produtos direto na arte: clique abre o produto; arrastar troca de lugar com outro
+let PAGE_ITEMS = [], itemDrag = null;
+function itemAt(px, py) { return PAGE_ITEMS.find(it => px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h) || null; }
+function boxStyle(it) { const k = VIEW_K; return `left:${it.x * k}px;top:${it.y * k}px;width:${it.w * k}px;height:${it.h * k}px`; }
+function swapProducts(a, b) {
+  const i = S.products.indexOf(a), j = S.products.indexOf(b); if (i < 0 || j < 0 || i === j) return;
+  if (sectionsOn() && catOf(a) !== catOf(b)) { S.lay.sections = 'off'; toast('Separar por seção foi desligado para manter a ordem que você escolheu'); }
+  else toast('Produtos trocados de lugar. Arraste de novo para desfazer.');
+  [S.products[i], S.products[j]] = [S.products[j], S.products[i]];
+  render(); save();
+}
 // ---- arrastar / redimensionar áreas
 let drag = null;
 ov.addEventListener('pointerdown', e => {
   if (S.tpl) return tplDown(e);
+  if (!pickMode && e.target.dataset.del === undefined && !e.target.dataset.h && !e.target.closest('.zl')) {
+    const r0 = ov.getBoundingClientRect(), it = itemAt((e.clientX - r0.left) / VIEW_K, (e.clientY - r0.top) / VIEW_K);
+    if (it) { itemDrag = { it, sx: e.clientX, sy: e.clientY, moved: false }; ov.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  }
   if (S.branded || (!S.showZones && !pickMode)) return;
   const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
   if (pickMode) {
@@ -1452,7 +1471,17 @@ ov.addEventListener('pointerdown', e => {
 });
 ov.addEventListener('pointermove', e => {
   if (S.tpl) return tplMove(e);
-  if (!drag) return;
+  const r1 = ov.getBoundingClientRect(), qx = (e.clientX - r1.left) / VIEW_K, qy = (e.clientY - r1.top) / VIEW_K;
+  if (itemDrag) {
+    if (!itemDrag.moved && Math.hypot(e.clientX - itemDrag.sx, e.clientY - itemDrag.sy) < 6) return;
+    if (!itemDrag.moved) { itemDrag.moved = true; ov.classList.add('dragging'); itemDrag.ghost = document.createElement('div'); itemDrag.ghost.className = 'itemGhost'; itemDrag.drop = document.createElement('div'); itemDrag.drop.className = 'itemDrop'; ov.append(itemDrag.ghost, itemDrag.drop); }
+    const it = itemDrag.it, dx = (e.clientX - itemDrag.sx) / VIEW_K, dy = (e.clientY - itemDrag.sy) / VIEW_K;
+    itemDrag.ghost.style.cssText = boxStyle({ ...it, x: it.x + dx, y: it.y + dy });
+    const t = itemAt(qx, qy); itemDrag.target = t && t !== it ? t : null;
+    itemDrag.drop.style.cssText = itemDrag.target ? boxStyle(itemDrag.target) : 'display:none';
+    return;
+  }
+  if (!drag) { ov.classList.toggle('over-item', !pickMode && !!itemAt(qx, qy)); return; }
   const r = ov.getBoundingClientRect(), px = (e.clientX - r.left) / VIEW_K, py = (e.clientY - r.top) / VIEW_K;
   if (drag.i === -1) {
     const x = Math.min(px, drag.sx), y = Math.min(py, drag.sy), w = Math.abs(px - drag.sx), h = Math.abs(py - drag.sy);
@@ -1471,6 +1500,12 @@ ov.addEventListener('pointermove', e => {
 });
 ov.addEventListener('pointerup', () => {
   if (S.tpl) return tplUp();
+  if (itemDrag) {
+    const d = itemDrag; itemDrag = null; ov.classList.remove('dragging'); d.ghost?.remove(); d.drop?.remove();
+    if (!d.moved) { showPanel('offers'); openProduct(d.it.p); toast('Editando ' + (d.it.p.nome || 'produto') + '. Troque nome, preço ou foto.'); }
+    else if (d.target) swapProducts(d.it.p, d.target.p);
+    return;
+  }
   if (drag && drag.i === -1) {
     const b = drag.box; drag = null;
     if (b && b.w * VIEW_K > 14 && b.h * VIEW_K > 14) { addSelection(b); }
