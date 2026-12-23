@@ -1092,13 +1092,15 @@ function layoutPage(items, g, capInfo) {
     out.push(...r);
   }
   // pílula da categoria no primeiro cartão de cada seção (ordem de leitura)
-  if (sectionsOn()) {
+  if (SECTION_LABELS && sectionsOn()) {
     const seen = new Set();
     out.slice().sort((a, b) => (Math.abs(a.y - b.y) < 8 ? a.x - b.x : a.y - b.y)).forEach(it => { const c = catOf(it.p); if (!seen.has(c)) { seen.add(c); it.sec = c; } });
   }
   return out;
 }
 // com seções ligadas, os produtos da mesma categoria ficam juntos (na ordem em que a categoria aparece na lista)
+// a etiqueta colorida da seção ficava por cima do produto: desligada (o agrupamento por seção continua)
+const SECTION_LABELS = false;
 function sectionsOn() { return S.lay.sections !== 'off' && new Set(S.products.map(catOf)).size > 1; }
 function ordered() {
   if (!sectionsOn()) return S.products;
