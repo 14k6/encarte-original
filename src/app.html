@@ -317,6 +317,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
             <label class="upl grow" id="dropPhotos">Adicionar fotos<input type="file" id="fPhotos" accept="image/*" multiple hidden></label>
           </div>
           <div class="row"><button class="btn grow" id="bPastaFotos" title="A pasta com as fotos do banco (catalogo/imagens). Basta escolher uma vez.">📁 Pasta de fotos</button><button class="btn grow" id="bFotosBanco">Puxar fotos do banco</button></div>
+          <div class="row"><button class="btn grow" id="bPastaFotos2" title="Outra pasta de fotos com o código de barras no nome do arquivo. As duas são usadas juntas.">📁 Segunda pasta de fotos</button></div>
           <div class="hint" id="pastaInfo"></div>
         </div>
         <div class="form" id="productForm" hidden>
@@ -393,6 +394,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
 <script>const THEMES = __THEMES__;</script>
 <script>/*__RECORTE_IA__*/</script>
 <script>const CATALOGO = __CATALOGO__;</script>
+<script>const CATALOGO_EXTRA = __CATALOGO_EXTRA__;</script>
 <script>
 'use strict';
 // =====================================================================
@@ -1894,7 +1896,7 @@ function reviewDraft() {
     status.textContent = importing ? (old ? 'Atualizar' : 'Novo') : 'OK';
     if (importing && !old?.img && $('cAutoFoto').checked) {
       const m = clean._cat || CAT.match(clean.nome, clean.unid);
-      if (m) { clean._cat = m; status.textContent += ' · 📷 ' + tidyName(m.n) + (m.q ? ' ' + m.q : ''); } else status.textContent += ' · sem foto no banco';
+      if (m) { clean._cat = m; status.textContent += ' · 📷 ' + tidyName(m.n) + (m.q ? ' ' + m.q : ''); } else status.textContent += /^[\d\s]{8,}$/.test(clean.nome) ? ' · código fora do banco: escreva o nome' : ' · sem foto no banco';
     }
     if (discount) status.textContent += ' · −' + discount + '%';
     if (old) updated++;
@@ -2002,8 +2004,13 @@ function dropZone(el, cb) {
 
 // ---- banco de produtos (Open Food Facts): busca e vínculo automático da lista
 const CAT = (() => {
-  const P = (CATALOGO && CATALOGO.produtos) || [], N = P.length;
-  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  // catálogo principal + produtos que só têm foto na segunda pasta. onde: 1 = só na principal, 2 = só na segunda, 3 = nas duas
+  const both = new Set(CATALOGO_EXTRA.tambem || []);
+  const P = [...((CATALOGO && CATALOGO.produtos) || []).map(p => ({ ...p, onde: both.has(p.c) ? 3 : 1 })), ...(CATALOGO_EXTRA.produtos || []).map(p => ({ ...p, onde: 2 }))], N = P.length;
+  // só sugere e vincula produtos cuja foto está em alguma pasta aberta; sem pasta, vale o catálogo principal
+  let available = 1;
+  const usable = p => p.onde & available;
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\w)['’´`](\w)/g, '$1$2') // Prat's = Prats
     .replace(/(\d)[,.](\d)/g, '$1.$2')
     .replace(/(\d)\s*(kg|kgs|quilo|quilos)\b/g, '$1kg').replace(/(\d)\s*(g|gr|grs|grama|gramas)\b/g, '$1g')
     .replace(/(\d)\s*(ml|mls)\b/g, '$1ml').replace(/(\d)\s*(l|lt|lts|litro|litros)\b/g, '$1l')
@@ -2075,6 +2082,7 @@ const CAT = (() => {
     const qset = new Set(qt.flatMap(t => [t, ...expand(t)]));
     const res = [];
     for (const [i, v] of sc) {
+      if (!usable(P[i])) continue;
       // palavras do nome do produto que não estão na busca (ex.: "Fanta" quando pediram Coca-Cola) pesam contra
       const p = P[i], nt = toks(p.n);
       const missing = nt.filter(x => !qset.has(x) && !qt.some(y => y.length >= 3 && !/\d/.test(y) && x.startsWith(y)));
@@ -2086,7 +2094,9 @@ const CAT = (() => {
       // embalagem com várias unidades (fardo, "pacote com 10 unidades") só se pedir
       const mm = norm(p.n).match(/\b(\d+)\s?(unidades|un|rolos|latas|garrafas)\b/);
       const multi = mm && !qt.includes(mm[1]) && !/fardo|caixa|\bcx\b|unidades|latas|garrafas/.test(qt.join(' ')) ? 1 : 0;
-      const typeMiss = nt.length && !NEUTRAL.has(nt[0]) && !/\d/.test(nt[0]) && missing.includes(nt[0]) ? 1 : 0;
+      // "maçã" é a fruta: refrigerante só vale sem ser pedido quando há marca ou volume na busca
+      const soda = nt[0] === 'refrigerante' && missing.includes(nt[0]) && !qBrand.length && !qt.some(t => /^\d.*l$/.test(t));
+      const typeMiss = soda || nt.length && !NEUTRAL.has(nt[0]) && !/\d/.test(nt[0]) && missing.includes(nt[0]) ? 1 : 0;
       // peso/volume igual ao pedido ganha
       const qNum = qt.filter(t => /^\d/.test(t)), pq = new Set(toks(p.q + ' ' + p.n));
       const sizeOk = qNum.length ? (qNum.every(t => pq.has(t)) ? .06 : -.08) : 0;
@@ -2117,13 +2127,16 @@ const CAT = (() => {
     }).join('');
     return out.charAt(0).toUpperCase() + out.slice(1);
   }
-  return { search, match, fixName, size: N };
+  const sample = onde => { const l = P.filter(p => p.onde === onde && /^\d+$/.test(p.c)); return l.filter((_, i) => i % Math.ceil(l.length / 12) === 0).map(p => p.c); };
+  return { search, match, fixName, sample, use: v => { available = v || 1; }, count: () => P.filter(usable).length };
 })();
-$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos com foto de estúdio. Pode colar só o código de barras no lugar do nome.` : '';
-// ---- fotos do banco: pasta local (catalogo/imagens/<código>.webp, fundo transparente)
+function catInfo() { $('catInfo').innerHTML = CAT.count() ? `Banco com ${CAT.count().toLocaleString('pt-BR')} produtos com foto de estúdio. Pode colar só o código de barras no lugar do nome.` : ''; }
+catInfo();
+// ---- fotos do banco: até duas pastas locais (<código>.webp, .png ou .jpg)
 // O arquivo é lido como Blob, por isso a exportação PNG continua liberada mesmo abrindo o HTML direto do disco.
 const FOTOS = (() => {
-  let dir = null, files = null, label = '';
+  // duas pastas usadas juntas: a primeira tem preferência quando as duas têm a mesma foto
+  const slots = ['dir', 'dir2'].map(key => ({ key, dir: null, files: null, label: '', pending: null }));
   const thumbs = new Map();
   const idb = (mode, fn) => new Promise((res, rej) => {
     const r = indexedDB.open('encarte-fotos', 1);
@@ -2133,7 +2146,7 @@ const FOTOS = (() => {
   });
   // aceita a própria pasta de fotos ou uma pasta acima dela (catalogo, encarte-original…)
   async function findImages(h) {
-    for (const path of [[], ['imagens'], ['catalogo', 'imagens']]) {
+    for (const path of [[], ['imagens'], ['catalogo', 'imagens'], ['products']]) {
       try {
         let d = h; for (const n of path) d = await d.getDirectoryHandle(n);
         for await (const [name] of d.entries()) if (/\.(webp|png|jpe?g)$/i.test(name)) return d;
@@ -2141,49 +2154,71 @@ const FOTOS = (() => {
     }
     return null;
   }
-  function info(msg) { const el = $('pastaInfo'); if (el) el.innerHTML = msg; }
+  const open = s => !!(s.dir || s.files);
+  const ready = () => slots.some(open);
   function status() {
-    if (dir || files) info(`📁 Fotos lidas da pasta <b>${esc(label)}</b>.`);
-    else info('Escolha a pasta <b>catalogo/imagens</b> uma vez para as fotos do banco entrarem sozinhas.');
+    const on = slots.filter(open), off = slots.filter(s => s.pending), msg = [];
+    if (on.length) msg.push(`📁 Fotos lidas de ${on.map(s => `<b>${esc(s.label)}</b>`).join(' e ')}.`);
+    if (off.length) msg.push(`Clique em <b>Pasta de fotos</b> para liberar de novo ${off.map(s => `<b>${esc(s.label)}</b>`).join(' e ')} (o navegador pede a cada vez que abre).`);
+    if (!msg.length) msg.push('Escolha a pasta <b>catalogo/imagens</b> uma vez para as fotos do banco entrarem sozinhas.');
+    $('pastaInfo').innerHTML = msg.join('<br>');
+  }
+  // descobre, por amostra, quais fotos do catálogo existem nas pastas abertas
+  async function changed() {
+    thumbs.clear();
+    const has = async onde => { for (const c of CAT.sample(onde)) if (await file(c)) return onde; return 0; };
+    CAT.use(await has(1) | await has(2));
+    catInfo(); status();
   }
   async function restore() {
-    try {
-      const h = await idb('readonly', st => st.get('dir')); if (!h) return status();
-      label = h.name;
-      if (await h.queryPermission({ mode: 'read' }) === 'granted') { dir = h; return status(); }
-      info(`📁 Clique em <b>Pasta de fotos</b> para liberar de novo a pasta <b>${esc(h.name)}</b> (o navegador pede a cada vez que abre).`);
-      restore.pending = h;
-    } catch (e) { status(); }
-  }
-  async function choose() {
-    // reabrir a pasta lembrada só pede permissão
-    if (restore.pending) {
-      const h = restore.pending; restore.pending = null;
-      if (await h.requestPermission({ mode: 'read' }) === 'granted') { dir = h; label = h.name; status(); return true; }
+    for (const s of slots) {
+      try {
+        const h = await idb('readonly', st => st.get(s.key)); if (!h) continue;
+        s.label = h.name;
+        if (await h.queryPermission({ mode: 'read' }) === 'granted') s.dir = h; else s.pending = h;
+      } catch (e) { }
     }
+    await changed();
+  }
+  async function choose(slot) {
+    // reabrir as pastas lembradas só pede permissão
+    let reopened = false;
+    for (const s of slots) {
+      if (!s.pending) continue;
+      let ok; try { ok = await s.pending.requestPermission({ mode: 'read' }) === 'granted'; } catch (e) { continue; } // sem clique válido: fica para o próximo
+      if (ok) { s.dir = s.pending; reopened = true; }
+      s.pending = null;
+    }
+    if (reopened) { await changed(); return true; }
+    const s = slots[slot];
     if (window.showDirectoryPicker) {
-      let h; try { h = await showDirectoryPicker({ id: 'encarte-fotos', mode: 'read' }); } catch (e) { return false; }
+      let h; try { h = await showDirectoryPicker({ id: slot ? 'encarte-fotos-2' : 'encarte-fotos', mode: 'read' }); } catch (e) { status(); return false; }
       const d = await findImages(h);
-      if (!d) { toast('Não achei fotos nessa pasta. Escolha a pasta catalogo/imagens.'); return false; }
-      dir = d; files = null; label = h.name === d.name ? d.name : h.name + '/…/' + d.name; thumbs.clear();
-      try { await idb('readwrite', st => st.put(d, 'dir')); } catch (e) { }
-      status(); return true;
+      if (!d) { status(); toast('Não achei fotos nessa pasta. Escolha a pasta onde estão as fotos.'); return false; }
+      Object.assign(s, { dir: d, files: null, label: h.name === d.name ? d.name : h.name + '/…/' + d.name });
+      try { await idb('readwrite', st => st.put(d, s.key)); } catch (e) { }
+      await changed(); return true;
     }
     // navegadores sem acesso a pastas (Firefox, Safari): escolhe a pasta pelo seletor de arquivos
     return new Promise(res => {
       const inp = document.createElement('input'); inp.type = 'file'; inp.webkitdirectory = true; inp.multiple = true;
-      inp.onchange = () => {
+      inp.onchange = async () => {
         const m = new Map(); for (const f of inp.files) if (/\.(webp|png|jpe?g)$/i.test(f.name)) m.set(f.name.replace(/\.[^.]+$/, ''), f);
         if (!m.size) { toast('Não achei fotos nessa pasta.'); return res(false); }
-        files = m; dir = null; label = (inp.files[0].webkitRelativePath || '').split('/')[0] + ` (${m.size.toLocaleString('pt-BR')} fotos)`; thumbs.clear(); status(); res(true);
+        Object.assign(s, { files: m, dir: null, label: (inp.files[0].webkitRelativePath || '').split('/')[0] + ` (${m.size.toLocaleString('pt-BR')} fotos)` });
+        await changed(); res(true);
       };
       inp.click();
     });
   }
+  // o mesmo código pode estar no nome do arquivo com ou sem os zeros da frente
+  const variants = code => /^\d+$/.test(code) ? [...new Set([code, code.replace(/^0+/, ''), code.padStart(13, '0')])] : [code];
   async function file(code) {
-    if (files) return files.get(code) || null;
-    if (!dir) return null;
-    for (const ext of ['webp', 'png', 'jpg']) { try { return await (await dir.getFileHandle(code + '.' + ext)).getFile(); } catch (e) { } }
+    for (const s of slots) for (const c of variants(code)) {
+      let f = s.files && s.files.get(c);
+      if (s.dir) for (const ext of ['webp', 'png', 'jpg']) { try { f = await (await s.dir.getFileHandle(c + '.' + ext)).getFile(); break; } catch (e) { } }
+      if (f && f.size > 200) return f; // menor que isso é download quebrado, não foto
+    }
     return null;
   }
   async function thumb(code) {
@@ -2192,11 +2227,10 @@ const FOTOS = (() => {
     if (thumbs.size > 400) { const [k, v] = thumbs.entries().next().value; if (v) URL.revokeObjectURL(v); thumbs.delete(k); }
     thumbs.set(code, u); return u;
   }
-  const ready = () => !!(dir || files);
   return { restore, choose, file, thumb, ready };
 })();
 FOTOS.restore();
-$('bPastaFotos').onclick = async () => { if (await FOTOS.choose()) { const sem = S.products.filter(p => !p.img); if (sem.length) { const ok = await linkProducts(sem); toast(`${ok} de ${sem.length} produtos ganharam foto da pasta`); } } };
+for (const [id, slot] of [['bPastaFotos', 0], ['bPastaFotos2', 1]]) $(id).onclick = async () => { if (await FOTOS.choose(slot)) { const sem = S.products.filter(p => !p.img); if (sem.length) { const ok = await linkProducts(sem); toast(`${ok} de ${sem.length} produtos ganharam foto da pasta`); } } };
 async function photoFromCatalog(p) {
   const f = await FOTOS.file(p.c); if (!f) return null;
   const url = URL.createObjectURL(f);
@@ -2206,8 +2240,10 @@ async function photoFromCatalog(p) {
 async function linkProducts(list) {
   let ok = 0;
   const todo = list.map(prod => async () => {
-    const hit = prod._cat || CAT.match(prod.nome, prod.unid); delete prod._cat; if (!hit) return;
-    prod.ean = hit.c; prod.nome = CAT.fixName(prod.nome, hit); if (!prod.unid && hit.q) prod.unid = hit.q; if (!prod.marca && hit.m) prod.marca = tidyName(hit.m);
+    // código de barras fora do catálogo: não há nome, mas a foto pode estar na pasta
+    const code = prod.nome.replace(/\s/g, ''), soCodigo = /^\d{8,14}$/.test(code);
+    const hit = prod._cat || (soCodigo ? { c: code } : CAT.match(prod.nome, prod.unid)); delete prod._cat; if (!hit) return;
+    prod.ean = hit.c; if (hit.n) prod.nome = CAT.fixName(prod.nome, hit); if (!prod.unid && hit.q) prod.unid = hit.q; if (!prod.marca && hit.m) prod.marca = tidyName(hit.m);
     prod._busy = true; render();
     const img = await photoFromCatalog(hit); prod._busy = false;
     if (img && !prod.img) { prod.img = img; ok++; }
@@ -2258,7 +2294,7 @@ function tidyName(n) {
   box.addEventListener('mousedown', e => { const it = e.target.closest('.cat-it'); if (it && it.dataset.k) { e.preventDefault(); pick(res[+it.dataset.k]); } });
 })();
 $('bFotosBanco').onclick = async () => {
-  if (!FOTOS.ready() && !(await FOTOS.choose())) return;
+  if (!FOTOS.ready() && !(await FOTOS.choose(0))) return;
   const sem = S.products.filter(p => !p.img); if (!sem.length) { toast('Todos os produtos já têm foto'); return; }
   toast('Buscando ' + sem.length + ' fotos no banco…'); const ok = await linkProducts(sem);
   toast(`${ok} de ${sem.length} encontrados no banco. Os outros: use a busca 🔎 ao editar o produto.`);

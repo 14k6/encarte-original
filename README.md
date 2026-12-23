@@ -62,6 +62,8 @@ As áreas podem ser arrastadas, redimensionadas, apagadas ou desenhadas à mão.
 - Foto: tira o fundo branco automaticamente e corta as sobras para o produto aparecer maior.
 
 ## Banco de produtos (fotos automáticas)
+- **Segunda pasta de fotos:** em Ofertas, o botão **📁 Segunda pasta de fotos** abre outra pasta com fotos nomeadas pelo código de barras (jpg, png ou webp). As duas são usadas juntas; se a mesma foto existe nas duas, vale a da primeira. Nada é copiado nem alterado na pasta.
+- `catalogo/produtos-extra.json`: nome, marca e peso dos 24.331 produtos que só têm foto na segunda pasta. Só são sugeridos quando ela está aberta. Para refazer: `python3 catalogo/montar_extra.py <data.db da pasta>`, depois `python3 src/build.py`. Fotos cujo código não está em nenhum catálogo podem ser usadas colando o código de barras; o nome precisa ser escrito.
 - `catalogo/produtos.json`: 28 mil produtos vendidos no Brasil (código de barras, nome, marca, peso, categoria e foto), vindos do **Open Food Facts** (dados ODbL, fotos CC BY-SA, uso comercial permitido com crédito).
 - Ao **colar a lista**, cada linha é procurada no banco pelo nome + marca + peso (ou pelo código de barras). Se achar com segurança, a foto entra sozinha, já sem fundo. Na dúvida ele **não** vincula (melhor sem foto do que foto errada).
 - No formulário, ao digitar o nome aparecem os produtos do banco com foto (corrige erro de digitação: "cocq cola 2l" acha a Coca-Cola 2 L comum). Enter ou clique aplica nome, peso e foto. Versões como zero, light, kit e retornável só aparecem primeiro se você digitar.
