@@ -2220,8 +2220,21 @@ const XL = (() => {
     const unid = perKg ? 'kg' : [size, packs, promo, vari, ...notes].filter(Boolean).join(' · ');
     return { nome, unid };
   }
-  function analyze(sheet) {
+  // chave do produto para reconhecer o mesmo item em semanas diferentes (ordem das palavras não importa)
+  const KEY_STOP = new Set(['de', 'da', 'do', 'com', 'e', 'em', 'pacote', 'pct', 'caixa', 'cx', 'lata', 'tipo', 'original', 'tradicional']);
+  const prodKey = (nome, unid) => [...new Set(norm(nome + ' ' + String(unid).split('·')[0]).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(t => t && !KEY_STOP.has(t)))].sort().join(' ');
+  const similar = (a, b) => { const A = new Set(a.split(' ')), B = new Set(b.split(' ')); const sa = [...A].filter(t => /\d/.test(t)).join(), sb = [...B].filter(t => /\d/.test(t)).join(); if (sa !== sb) return false; let i = 0; for (const t of A) if (B.has(t)) i++; return i / (A.size + B.size - i) >= .85; };
+  function learnCodes(book) {
+    const m = new Map();
+    for (const sh of book || []) {
+      const rows = sh.rows, col = columns(rows); if (col.code == null) continue;
+      for (const r of rows) { const nameV = r[col.name]; if (!letters(nameV)) continue; const cs = (codeList(r[col.code]) || []).filter(c => c.length >= 8); if (!cs.length) continue; const c = cleanName(nameV); const k = prodKey(c.nome, c.unid); if (!m.has(k)) m.set(k, cs); }
+    }
+    return m;
+  }
+  function analyze(sheet, book) {
     const rows = sheet.rows, col = columns(rows), out = [];
+    const learned = col.code == null ? learnCodes(book) : null;
     let valid = null, brand = '';
     rows.forEach((r, i) => {
       const filled = r.filter(v => v != null);
@@ -2240,7 +2253,10 @@ const XL = (() => {
       const row = { nome, unid: col.unid != null && r[col.unid] != null ? String(r[col.unid]) : unid, de: a != null && a > b ? money(a) : '', por: money(b), line: i + 1 };
       if (brand && norm(nameV).includes(norm(brand))) row.marca = tidyName(brand);
       const ean = codes.find(c => c.length >= 8); if (ean) row.ean = ean;
-      for (const c of codes) { if (c.length < 8) continue; const hit = CAT.search(c, 1)[0]; if (hit) { row._cat = hit.p; if (!row.marca && hit.p.m) row.marca = tidyName(hit.p.m); break; } }
+      let cs = codes.filter(c => c.length >= 8);
+      // aba sem código: usa o código do mesmo produto em outra semana da planilha
+      if (!cs.length && learned) { const k = prodKey(nome, unid); const hitK = learned.get(k) || [...learned.entries()].find(([kk]) => similar(kk, k))?.[1]; if (hitK) { cs = hitK; row._fromOther = true; } }
+      for (const c of cs) { const hit = CAT.search(c, 1)[0]; if (hit && String(hit.p.c).replace(/^0+/, '') === c.replace(/^0+/, '')) { row._cat = hit.p; row._explicitCode = hit.p.c; row.ean = c; if (!row.marca && hit.p.m) row.marca = tidyName(hit.p.m); break; } }
       out.push(row);
     });
     return { rows: out, valid, col };
@@ -2258,10 +2274,10 @@ const XL = (() => {
 })();
 let XL_BOOK = null, XL_VALID = null;
 function showSheet(i) {
-  const sh = XL_BOOK[i], r = XL.analyze(sh);
+  const sh = XL_BOOK[i], r = XL.analyze(sh, XL_BOOK);
   XL_VALID = XL.validDates(r.valid);
   const fotos = r.rows.filter(x => x._cat).length;
-  $('xlInfo').textContent = `${sh.name}: ${r.rows.length} produtos reconhecidos` + (fotos ? ` · ${fotos} pelo código de barras` : '') + (XL_VALID ? ` · validade ${XL_VALID.start.split('-').reverse().join('/')} a ${XL_VALID.end.split('-').reverse().join('/')}` : '') + '. Confira e corrija na tabela.';
+  $('xlInfo').textContent = `${sh.name}: ${r.rows.length} produtos reconhecidos` + (fotos ? ` · ${fotos} pelo código de barras` : '') + (r.rows.some(x => x._fromOther) ? ` (${r.rows.filter(x => x._fromOther && x._cat).length} com código achado em outra semana)` : '') + (XL_VALID ? ` · validade ${XL_VALID.start.split('-').reverse().join('/')} a ${XL_VALID.end.split('-').reverse().join('/')}` : '') + '. Confira e corrija na tabela.';
   $('pasteErrors').hidden = !!r.rows.length;
   if (!r.rows.length) $('pasteErrors').textContent = 'Não achei produtos com nome e preço nessa aba.';
   showGrid(r.rows);
