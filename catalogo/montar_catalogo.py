@@ -1,27 +1,35 @@
-"""Monta o banco de produtos a partir do Open Food Facts (dados abertos, ODbL; fotos CC BY-SA).
+"""Monta o banco de produtos (catalogo/produtos.json + catalogo/imagens/<código>.webp).
 
-Uso: python3 montar_catalogo.py br.csv  ->  produtos.json
-O br.csv sai do dump oficial (en.openfoodfacts.org.products.csv.gz) filtrado para Brasil.
+Fonte: catálogo do Pão de Açúcar (fotos de estúdio, fundo transparente), coletado em
+/tmp/pda/ (produtos.jsonl da busca, det/<id>.json com o EAN, img/<id>.webp com a foto em 600 px).
+Uso: python3 montar_catalogo.py /tmp/pda
 """
-import csv, json, re, sys, os
+import json, os, re, shutil, sys
 D = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1]
-out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, 'produtos.json')
-PFX = 'https://images.openfoodfacts.org/images/products/'
-rows = []
-seen = set()
-for r in csv.DictReader(open(src, encoding='utf-8')):
-    code, nome, img = r['code'].strip(), re.sub(r'\s+', ' ', r['product_name']).strip(), r['image_url'].strip()
-    if not code or not nome or not img.startswith(PFX) or code in seen: continue
-    br = code.startswith(('789', '790'))
-    if not br and 'en:brazil' not in r['countries_tags']: continue
+IMG = os.path.join(D, 'imagens')
+QTD = re.compile(r'(\d+(?:[.,]\d+)?\s?(?:kg|g|mg|ml|l|lt|litros?|un|unidades?|m)\b(?:\s?(?:com|c/)\s?\d+)?)', re.I)
+rows, seen = [], set()
+for line in open(os.path.join(src, 'produtos.jsonl'), encoding='utf-8'):
+    p = json.loads(line)
+    img = os.path.join(src, 'img', f"{p['id']}.webp")
+    if not os.path.exists(img): continue
+    try: det = json.load(open(os.path.join(src, 'det', f"{p['id']}.json")))
+    except Exception: det = {}
+    code = det.get('ean') or f"pa{p['id']}"
+    if code in seen: continue
     seen.add(code)
-    marca = r['brands'].split(',')[0].strip()
-    qtd = re.sub(r'\s+', ' ', r['quantity']).strip()[:20]
-    cat = (r['main_category'] or '').split(':')[-1].replace('-', ' ')[:40]
-    rows.append(dict(c=code, n=nome[:90], m=marca[:40], q=qtd, k=cat, i=img[len(PFX):], s=int(r['unique_scans_n'] or 0) + (1000 if br else 0)))
-rows.sort(key=lambda x: -x['s'])
-for x in rows: del x['s']
-json.dump({'fonte': 'Open Food Facts (openfoodfacts.org) · dados ODbL · fotos CC BY-SA', 'img': PFX, 'produtos': rows},
-          open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(out, len(rows), os.path.getsize(out))
+    nome = re.sub(r'\s+', ' ', p['name']).strip()
+    m = QTD.findall(nome)
+    rows.append(dict(c=code, n=nome[:100], m=(p.get('brand') or '')[:40], q=re.sub(r'(\d)\s+(?=[a-zA-Z])', r'\1', m[-1]).lower() if m else '', _img=img))
+os.makedirs(IMG, exist_ok=True)
+keep = set()
+for r in rows:
+    dst = os.path.join(IMG, r['c'] + '.webp'); keep.add(os.path.basename(dst))
+    if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(r['_img']): shutil.copyfile(r['_img'], dst)
+    del r['_img']
+for f in os.listdir(IMG):
+    if f not in keep: os.remove(os.path.join(IMG, f))
+json.dump({'fonte': 'Catálogo Pão de Açúcar (fotos de estúdio)', 'produtos': rows},
+          open(os.path.join(D, 'produtos.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(rows), 'produtos')

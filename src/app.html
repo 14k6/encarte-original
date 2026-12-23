@@ -67,6 +67,7 @@ aside{width:390px;flex:none;background:#fff;border-right:1px solid #E5E1D6;overf
 .ib:hover{background:#F2F0EA;color:#1A1814}
 .ib.del:hover{background:#F6E9E9;color:#B44}
 .ib.star.on{color:#E8A400}
+.ib.star.auto{color:#F2C14E}
 .pg{font-size:10px;font-weight:800;color:#B8B2A4;width:22px;text-align:center;flex:none}
 .form{border:1px solid #E5E1D6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FBFAF6}
 .form input[type=text],textarea{padding:8px 10px;border:1px solid #DDD8CC;border-radius:9px;background:#fff;width:100%}
@@ -166,6 +167,15 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
   #pasteBox textarea{min-height:55px;height:65px}
 }
 #ov{touch-action:none}
+#startScreen{width:min(560px,100%);margin:auto;display:flex;flex-direction:column;gap:14px}
+#startDrop{flex-direction:column;gap:10px;padding:44px 24px;border-width:2px;border-radius:16px;background:#fff}
+#startDrop b{font-size:22px;color:#143C32}
+#startDrop span:not(.btn){font-size:14px;font-weight:600;color:#625E55}
+#startDrop .btn{font-size:14px;padding:11px 18px}
+#startDrop small{font-weight:600;color:#726D63}
+#startThemes{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+#startStore{align-self:center}
+.stage.starting>:not(#startScreen){display:none!important}
 #ov.fixed{cursor:default;touch-action:auto}
 #message{max-width:540px}
 #messageText{height:45dvh;line-height:1.5;font-size:14px}
@@ -214,16 +224,16 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
   <main>
     <aside>
       <nav id="nav" aria-label="Editor">
-        <button data-panel="offers" aria-pressed="true">Ofertas</button>
+        <button data-panel="art" aria-pressed="true">Arte e layout</button>
+        <button data-panel="offers" aria-pressed="false">Ofertas</button>
         <button data-panel="store" aria-pressed="false">Minha loja</button>
-        <button data-panel="art" aria-pressed="false">Arte e layout</button>
       </nav>
       <div class="panel" id="store" hidden>
         <div class="sec">
           <h2>Minha loja</h2>
           <div id="activateStore">
-            <p>O modelo da loja reserva espaço para sua marca, validade e contato em todas as páginas.</p>
-            <button class="btn pri" id="useStore">Usar modelo da loja</button>
+            <p>Com a sua arte, o logo, a validade e o contato entram numa faixa na base da área branca. O aviso de bebida alcoólica aparece sozinho quando tem cerveja, vinho ou destilado na página.</p>
+            <button class="btn" id="useStore">Trocar pela arte gerada da loja</button>
           </div>
           <div class="form" id="storeForm">
             <label>Nome da loja<input type="text" id="storeName" maxlength="48" placeholder="Ex. Mercado Central"></label>
@@ -242,7 +252,7 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           </div>
         </div>
       </div>
-      <div class="panel" id="art" hidden>
+      <div class="panel" id="art">
       <!-- 1. ARTE -->
       <div class="sec">
         <div class="st">Arte de fundo</div>
@@ -285,10 +295,15 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
         <div class="row"><label>Cor de destaque</label><input type="color" class="sw" id="accent"><button class="btn" id="bAutoColor" title="Lê a cor predominante da arte">Pegar da arte</button></div>
         <div class="sub">QUANDO SOBRA ESPAÇO</div>
         <div class="chips" id="fills"></div>
+        <div class="sub">DESTAQUES</div>
+        <div class="chips" id="autoDests"></div>
+        <label class="chk"><input type="checkbox" id="cShape"> Encaixar na forma real da área (desvia de enfeites)</label>
+        <label class="chk"><input type="checkbox" id="cWeight"> Equilibrar o tamanho das fotos</label>
+        <label class="chk"><input type="checkbox" id="cBand"> Faixa da loja na arte (logo, validade, contato)</label>
       </div>
 
       </div>
-      <div class="panel" id="offers">
+      <div class="panel" id="offers" hidden>
         <div class="sec">
           <div class="row"><h2 class="grow">Ofertas</h2><button class="btn" id="bClearProds">Limpar lista</button></div>
           <div class="status warn" id="sampleNotice">Ao adicionar ou editar um produto, você substitui os exemplos.</div>
@@ -300,7 +315,8 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
           <div class="row"><button class="btn grow" id="newProduct">+ Produto</button>
             <label class="upl grow" id="dropPhotos">Adicionar fotos<input type="file" id="fPhotos" accept="image/*" multiple hidden></label>
           </div>
-          <button class="btn" id="bFotosBanco">Buscar fotos no banco para quem está sem foto</button>
+          <div class="row"><button class="btn grow" id="bPastaFotos" title="A pasta com as fotos do banco (catalogo/imagens). Basta escolher uma vez.">📁 Pasta de fotos</button><button class="btn grow" id="bFotosBanco">Puxar fotos do banco</button></div>
+          <div class="hint" id="pastaInfo"></div>
         </div>
         <div class="form" id="productForm" hidden>
           <div class="row" style="gap:6px"><b style="font-size:12px;color:#5A554B;flex:1" id="formTitle">Adicionar produto</b><a href="#" id="bCancel" style="font-size:12px;color:#625E55;font-weight:700">cancelar</a></div>
@@ -317,6 +333,18 @@ td input[aria-invalid=true]{border-color:#B43932;background:#FFF4F1}
     </aside>
 
     <section class="stage">
+      <div id="startScreen" hidden>
+        <label class="upl" id="startDrop">
+          <b>Suba a arte do encarte</b>
+          <span>A ferramenta encontra as áreas livres e já diagrama os produtos.</span>
+          <span class="btn pri">Escolher imagem</span>
+          <small>ou arraste o arquivo para cá, ou cole com Ctrl+V</small>
+          <input type="file" id="fStart" accept="image/*" hidden>
+        </label>
+        <div class="sub">OU COMECE COM UMA ARTE PRONTA</div>
+        <div class="themes" id="startThemes"></div>
+        <button class="btn" id="startStore">Usar o modelo da loja, sem arte</button>
+      </div>
       <div class="row" id="previewBar"><div class="chips" id="previewFormats"></div><span class="grow"></span><span id="size"></span></div>
       <div class="tabs" id="tabs"></div>
       <div id="wrap"><canvas id="cv"></canvas><div id="ov"></div></div>
@@ -390,12 +418,12 @@ const SAMPLE = [
 
 const STORE_DEFAULT = { storeName: '', headline: '', contact: '', start: '', end: '', storeColor: '#075641', logo: null };
 const S = {
-  branded: true, store: { ...STORE_DEFAULT }, demo: true,
+  branded: false, store: { ...STORE_DEFAULT }, demo: true,
   themeIdx: 0, fmtKey: 'Feed',
   bgSrc: null, bgLabel: '', bgW: 1080, bgH: 1350, custom: false,
   det: { mode: 'auto', sens: 50, color: '#ffffff', tol: 45, margin: 2 },
   zones: [], detInfo: '', detConf: 0,
-  lay: { density: 'media', perPage: 0, card: 'cartao', price: 'etiqueta', accent: '#C1121F', fill: 'centro' },
+  lay: { density: 'media', perPage: 0, card: 'cartao', price: 'etiqueta', accent: '#C1121F', fill: 'centro', shape: true, weight: true, autoDest: 'desconto', band: 'auto' },
   showZones: false, showMask: false,
   products: SAMPLE.slice(0, 9), nextId: 13,
   page: 0, editId: null, form: { img: null },
@@ -612,7 +640,7 @@ function detect() {
   let free = 0; for (let i = 0; i < m.length; i++) free += m[i];
   const used = rects.reduce((t, r) => t + r.w * r.h, 0);
   S.detConf = rects.length ? Math.round(100 * Math.min(1, used / Math.max(1, free) * 1.1) * Math.min(1, used / (w * h) / 0.2)) : 0;
-  S.zones = maskToZones(rects, w, h);
+  S.zones = maskToZones(shapeRects(rects, m, w, h), w, h);
   if (!S.zones.length) {
     // fallback: miolo da arte
     S.zones = [{ x: S.bgW * .07, y: S.bgH * .2, w: S.bgW * .86, h: S.bgH * .68 }];
@@ -620,6 +648,67 @@ function detect() {
   } else S.detInfo = 'ok';
   S.page = 0;
 }
+
+// Forma real: cada retângulo detectado cresce até a caixa da região livre a que pertence.
+// O que fica dentro da caixa e não é livre (xícara, corneta, logo) é bloqueado casa a casa na hora de diagramar.
+function shapeRects(rects, m, w, h) {
+  if (!S.lay.shape || !rects.length) return rects;
+  const lab = new Int32Array(m.length), q = new Int32Array(m.length), boxes = [0];
+  let id = 0;
+  for (let s0 = 0; s0 < m.length; s0++) {
+    if (!m[s0] || lab[s0]) continue;
+    id++; let qh = 0, qt = 0; q[qt++] = s0; lab[s0] = id;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    while (qh < qt) {
+      const i = q[qh++], x = i % w, y = (i - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && m[i - 1] && !lab[i - 1]) { lab[i - 1] = id; q[qt++] = i - 1; }
+      if (x < w - 1 && m[i + 1] && !lab[i + 1]) { lab[i + 1] = id; q[qt++] = i + 1; }
+      if (i >= w && m[i - w] && !lab[i - w]) { lab[i - w] = id; q[qt++] = i - w; }
+      if (i < m.length - w && m[i + w] && !lab[i + w]) { lab[i + w] = id; q[qt++] = i + w; }
+    }
+    boxes.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, n: qt });
+  }
+  const out = [], used = new Set();
+  for (const r of rects) {
+    const l = lab[(r.y + (r.h >> 1)) * w + r.x + (r.w >> 1)], b = boxes[l];
+    // só cresce se a região for "cheia" (≥ 72% livre dentro da caixa); senão fica o retângulo
+    if (!b || b.n / (b.w * b.h) < .72) { out.push(r); continue; }
+    if (used.has(l)) continue;
+    used.add(l); out.push({ x: b.x, y: b.y, w: b.w, h: b.h });
+  }
+  return out;
+}
+let MASK_II = null;
+function maskIntegral() {
+  if (!MASK || S.branded) return null;
+  if (MASK_II && MASK_II.m === MASK.m) return MASK_II;
+  const { m, w, h } = MASK, W = w + 1, ii = new Uint32Array(W * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+    ii[(y + 1) * W + x + 1] = m[y * w + x] + ii[y * W + x + 1] + ii[(y + 1) * W + x] - ii[y * W + x];
+  return (MASK_II = { m, w, h, ii });
+}
+// fração livre de um retângulo (em pixels da arte)
+function freeFrac(x, y, w, h) {
+  const I = maskIntegral(); if (!I) return 1;
+  const sx = I.w / S.bgW, sy = I.h / S.bgH, W = I.w + 1;
+  const x0 = clamp(Math.round(x * sx), 0, I.w), x1 = clamp(Math.round((x + w) * sx), 0, I.w);
+  const y0 = clamp(Math.round(y * sy), 0, I.h), y1 = clamp(Math.round((y + h) * sy), 0, I.h);
+  const a = (x1 - x0) * (y1 - y0); if (a <= 0) return 0;
+  return (I.ii[y1 * W + x1] - I.ii[y0 * W + x1] - I.ii[y1 * W + x0] + I.ii[y0 * W + x0]) / a;
+}
+// casas da grade que caem em cima da arte (não livres). null = nenhuma bloqueada
+function blockedCells(z, c, r, g) {
+  if (!S.lay.shape || !maskIntegral()) return null;
+  if (z._ff === undefined) z._ff = freeFrac(z.x, z.y, z.w, z.h);
+  if (z._ff < .6) return null; // área desenhada à mão fora do branco: respeita o usuário
+  const cw = (z.w - g.gap * (c - 1)) / c, ch = (z.h - g.gap * (r - 1)) / r;
+  let b = null;
+  for (let j = 0; j < r; j++) for (let i = 0; i < c; i++)
+    if (freeFrac(z.x + i * (cw + g.gap), z.y + j * (ch + g.gap), cw, ch) < .9) { (b = b || new Uint8Array(c * r))[j * c + i] = 1; }
+  return b;
+}
+const countBlocked = b => b ? b.reduce((a, v) => a + v, 0) : 0;
 
 // varinha: clique num ponto → cresce região de cor parecida → retângulos
 function magicWand(px, py) {
@@ -712,16 +801,18 @@ function gridOptions(z, slots, g) {
   const out = [];
   for (let c = 1; c <= 8; c++) for (let r = 1; r <= 8; r++) {
     if (c * r < slots) continue;
-    if (slots > 0 && c * r - slots >= c && r > 1) continue;        // não deixa linha inteira vazia
-    if (slots > 0 && c * r - slots >= r && c > 1 && slots >= c) continue;
     const cw = (z.w - g.gap * (c - 1)) / c, ch = (z.h - g.gap * (r - 1)) / r;
     if (cw < 20 || ch < 20) continue;
+    const blocked = blockedCells(z, c, r, g), avail = c * r - countBlocked(blocked);
+    if (avail < slots) continue;
+    if (slots > 0 && avail - slots >= c && r > 1) continue;        // não deixa linha inteira vazia
+    if (slots > 0 && avail - slots >= r && c > 1 && slots >= c) continue;
     const { u, type } = cardUnit(cw, ch);
     const used = type === 'v' ? Math.min(cw, u) * Math.min(ch, u * 1.3) : Math.min(cw, u * 1.9) * Math.min(ch, u);
     const fill = used / (cw * ch);
-    const empty = (c * r - slots) / (c * r);
+    const empty = (avail - slots) / (c * r);
     const score = u * (0.7 + 0.3 * fill) * (1 - 0.35 * empty);
-    out.push({ c, r, cw, ch, u, type, score });
+    out.push({ c, r, cw, ch, u, type, score, blocked });
   }
   out.sort((a, b) => b.score - a.score);
   return out;
@@ -731,20 +822,30 @@ function zoneCapacity(z, g) {
   let best = 0;
   for (let c = 1; c <= 8; c++) for (let r = 1; r <= 8; r++) {
     const cw = (z.w - g.gap * (c - 1)) / c, ch = (z.h - g.gap * (r - 1)) / r;
-    if (cardUnit(cw, ch).u >= g.uMin) best = Math.max(best, c * r);
+    if (cardUnit(cw, ch).u >= g.uMin) best = Math.max(best, c * r - countBlocked(blockedCells(z, c, r, g)));
   }
   return best;
 }
-function slotsOf(p) { return p.dest ? 4 : 1; }
+// destaque: marcado à mão (★) ou automático pelo maior desconto
+let AUTO_DEST = new Set();
+const isDest = p => !!p.dest || AUTO_DEST.has(p.id);
+function discountOf(p) { const de = parsePrice(p.de), por = parsePrice(p.por); return de && por && de.valueInCents > por.valueInCents ? 1 - por.valueInCents / de.valueInCents : 0; }
+function computeAutoDest() {
+  AUTO_DEST = new Set();
+  if (S.lay.autoDest !== 'desconto' || S.products.some(p => p.dest)) return; // ★ manual manda
+  const n = Math.max(1, Math.floor(S.products.length / 8));
+  S.products.filter(p => discountOf(p) >= .15).sort((a, b) => discountOf(b) - discountOf(a)).slice(0, n).forEach(p => AUTO_DEST.add(p.id));
+}
+function slotsOf(p) { return isDest(p) ? 4 : 1; }
 // encaixa itens numa grade c×r (destaque = 2×2, cai para 2×1 / 1×1 se não couber)
-function pack(items, c, r) {
-  const occ = new Uint8Array(c * r), cells = [];
+function pack(items, c, r, blocked) {
+  const occ = blocked ? blocked.slice() : new Uint8Array(c * r), cells = [];
   const fits = (x, y, sw, sh) => { if (x + sw > c || y + sh > r) return false; for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) if (occ[(y + j) * c + x + i]) return false; return true; };
   const put = (x, y, sw, sh) => { for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) occ[(y + j) * c + x + i] = 1; };
   // destaques primeiro (ficam no topo, como num encarte de verdade)
-  const order = items.map((p, i) => ({ p, i })).sort((a, b) => (b.p.dest - a.p.dest) || (a.i - b.i));
+  const order = items.map((p, i) => ({ p, i })).sort((a, b) => (isDest(b.p) - isDest(a.p)) || (a.i - b.i));
   for (const { p } of order) {
-    const sizes = p.dest ? [[2, 2], [2, 1], [1, 1]] : [[1, 1]];
+    const sizes = isDest(p) ? [[2, 2], [2, 1], [1, 1]] : [[1, 1]];
     let placed = false;
     for (const [sw, sh] of sizes) {
       for (let y = 0; y < r && !placed; y++) for (let x = 0; x < c && !placed; x++)
@@ -760,7 +861,7 @@ function layoutZone(z, items, g) {
   const slots = items.reduce((a, p) => a + slotsOf(p), 0);
   const opts = gridOptions(z, slots, g);
   for (const o of opts) {
-    const cells = pack(items, o.c, o.r);
+    const cells = pack(items, o.c, o.r, o.blocked);
     if (!cells) continue;
     // limita tamanho máximo do cartão para poucos itens não virarem gigantes
     const uMax = g.base * (S.branded && items.length === 1 ? .89 : .5);
@@ -773,24 +874,91 @@ function layoutZone(z, items, g) {
     const realH = ch * usedRows + g.gap * (usedRows - 1);
     const ox = z.x + (z.w - gridW) / 2;
     let oy = z.y;
-    if (S.lay.fill === 'centro') oy = z.y + (z.h - realH) / 2;
-    else if (S.lay.fill === 'esticar' && usedRows < o.r) { ch = (z.h - g.gap * (usedRows - 1)) / usedRows; ch = Math.min(ch, cw * 1.6); oy = z.y + (z.h - (ch * usedRows + g.gap * (usedRows - 1))) / 2; }
+    if (o.blocked) { /* grade com casas bloqueadas fica presa à forma */ }
+    else if (S.lay.fill === 'centro') oy = z.y + (z.h - realH) / 2;
+    else if (!o.blocked && S.lay.fill === 'esticar' && usedRows < o.r) { ch = (z.h - g.gap * (usedRows - 1)) / usedRows; ch = Math.min(ch, cw * 1.6); oy = z.y + (z.h - (ch * usedRows + g.gap * (usedRows - 1))) / 2; }
     // centraliza a última linha incompleta (só itens simples)
     const rowsCount = {};
     cells.forEach(cl => { for (let j = 0; j < cl.sh; j++) rowsCount[cl.y + j] = (rowsCount[cl.y + j] || 0) + cl.sw; });
     return cells.map(cl => {
       let x = ox + cl.x * (cw + g.gap);
       const filled = rowsCount[cl.y];
-      const isSimpleRow = cells.filter(o2 => o2.y <= cl.y && o2.y + o2.sh > cl.y).every(o2 => o2.sh === 1);
+      const isSimpleRow = cells.filter(o2 => o2.y <= cl.y && o2.y + o2.sh > cl.y).every(o2 => o2.sh === 1)
+        && !(o.blocked && o.blocked.subarray(cl.y * o.c, cl.y * o.c + o.c).some(Boolean));
       if (cl.sh === 1 && isSimpleRow && filled < o.c) x += (o.c - filled) * (cw + g.gap) / 2;
       const w = cw * cl.sw + g.gap * (cl.sw - 1), h = ch * cl.sh + g.gap * (cl.sh - 1);
       const cu = cardUnit(w, h);
+      if (o.blocked) { // mantém cada cartão dentro da sua casa original (a forma foi medida nela)
+        const sw0 = o.cw * cl.sw + g.gap * (cl.sw - 1), sh0 = o.ch * cl.sh + g.gap * (cl.sh - 1);
+        return { p: cl.p, x: z.x + cl.x * (o.cw + g.gap) + (sw0 - w) / 2, y: z.y + cl.y * (o.ch + g.gap) + (sh0 - h) / 2, w, h, u: cu.u, type: cu.type, dest: cl.sw > 1 };
+      }
       return { p: cl.p, x, y: oy + cl.y * (ch + g.gap), w, h, u: cu.u, type: cu.type, dest: cl.sw > 1 };
     });
   }
   return null;
 }
-function sortedZones() { return S.zones.map((z, i) => ({ ...z, i })).sort((a, b) => (Math.abs(a.y - b.y) < 40 ? a.x - b.x : a.y - b.y)); }
+// Faixa da loja (logo, validade, contato, aviso de bebida) na base da maior área, em cima do branco.
+let BAND = null;
+function hasStoreInfo() { const s = S.store; return !!(s.logo || s.storeName.trim() || s.contact.trim() || validity()); }
+const ALCOOL = /\b(cerveja|chopp?|vinhos?|espumante|vodka|whisk(e)?y|cacha[cç]a|gin|rum|licor|tequila|sak[eê]|ice|aperitivo|conhaque|steinhaeger|campari|catuaba)\b/i;
+function computeBand() {
+  BAND = null;
+  if (S.branded || S.lay.band === 'off' || !hasStoreInfo() || !S.zones.length) return;
+  const base = Math.min(S.bgW, S.bgH);
+  let main = 0; S.zones.forEach((z, i) => { if (z.w * z.h > S.zones[main].w * S.zones[main].h) main = i; });
+  const z = S.zones[main];
+  const h = clamp(z.h * .1, base * .055, base * .095);
+  // sobe a faixa até achar uma linha toda livre (não cobre selos ou avisos que a arte já tem)
+  // a faixa pode ser mais estreita que a área para desviar de um enfeite num canto
+  const run = y => {
+    const n = 40, sw = z.w / n; let best = [0, 0], st = -1;
+    for (let i = 0; i <= n; i++) {
+      const ok = i < n && freeFrac(z.x + i * sw, y, sw, h) >= .95;
+      if (ok && st < 0) st = i;
+      if (!ok && st >= 0) { if (i - st > best[1] - best[0]) best = [st, i]; st = -1; }
+    }
+    return { x: z.x + best[0] * sw, w: (best[1] - best[0]) * sw };
+  };
+  let y = z.y + z.h - h, r = run(y);
+  while (y > z.y + z.h * .45 && r.w < z.w * .55) { y -= h * .1; r = run(y); }
+  if (r.w < z.w * .55 || y - z.y < base * .2) return;
+  BAND = { zi: main, x: r.x, y, w: r.w, h };
+}
+function sortedZones() {
+  return S.zones.map((z, i) => {
+    const o = { ...z, i };
+    if (BAND && BAND.zi === i) o.h = BAND.y - geom().gap - o.y;
+    return o;
+  }).sort((a, b) => (Math.abs(a.y - b.y) < 40 ? a.x - b.x : a.y - b.y));
+}
+function drawBand(c, items) {
+  if (!BAND) return;
+  const { x, y, w, h } = BAND, s = S.store, col = s.storeColor || S.lay.accent, ink = textOn(col);
+  c.save();
+  c.fillStyle = col; rr(c, x, y, w, h, h * .28); c.fill();
+  let lx = x + h * .3;
+  const img = s.logo && prodImg({ img: s.logo });
+  if (img) {
+    const bh = h * .78, bw = bh * 1.35, k = Math.min(bw * .86 / img.naturalWidth, bh * .82 / img.naturalHeight);
+    c.fillStyle = '#fff'; rr(c, lx - h * .19, y + (h - bh) / 2, bw, bh, bh * .22); c.fill();
+    c.drawImage(img, lx - h * .19 + (bw - img.naturalWidth * k) / 2, y + (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+    lx += bw - h * .05;
+  }
+  const alcool = items && items.some(it => ALCOOL.test(it.p.nome));
+  const rx = x + w - h * .35, room = rx - lx;
+  const line1 = [s.storeName.trim(), validity() && 'Ofertas válidas: ' + validity()].filter(Boolean).join(' · ');
+  const line2 = [s.contact.trim(), alcool && 'Beba com moderação. Venda proibida para menores de 18 anos.'].filter(Boolean).join(' · ');
+  c.fillStyle = ink; c.textBaseline = 'middle';
+  const center = !img;
+  c.textAlign = center ? 'center' : 'left';
+  const tx = center ? x + w / 2 : lx;
+  const fit = (t, size, weight) => { let f = size; c.font = `${weight} ${f}px Archivo`; while (c.measureText(t).width > room && f > 9) { f *= .94; c.font = `${weight} ${f}px Archivo`; } };
+  if (line1 && line2) {
+    fit(line1, h * .3, 800); c.fillText(line1, tx, y + h * .36);
+    fit(line2, h * .22, 650); c.fillText(line2, tx, y + h * .7);
+  } else if (line1 || line2) { fit(line1 || line2, h * .32, 800); c.fillText(line1 || line2, tx, y + h * .52); }
+  c.restore();
+}
 function pageCapacity(g) {
   const zs = sortedZones();
   const caps = zs.map(z => Math.max(1, zoneCapacity(z, g)));
@@ -820,18 +988,32 @@ function layoutPage(items, g, capInfo) {
   }
   return out;
 }
-function paginate() {
-  const g = geom(), capInfo = pageCapacity(g);
-  if (!S.zones.length) return { pages: [S.products], g, capInfo };
+function fillPages(limit, g, capInfo) {
   const pages = []; let cur = [], curSlots = 0;
   for (const p of S.products) {
     const s = slotsOf(p);
-    if (cur.length && (curSlots + s > capInfo.total || !layoutPage([...cur, p], g, capInfo))) {
+    if (cur.length && (curSlots + s > limit || !layoutPage([...cur, p], g, capInfo))) {
       pages.push(cur); cur = []; curSlots = 0;
     }
     cur.push(p); curSlots += s;
   }
   if (cur.length || !pages.length) pages.push(cur);
+  return pages;
+}
+function paginate() {
+  computeAutoDest(); computeBand();
+  const g = geom(), capInfo = pageCapacity(g);
+  if (!S.zones.length) return { pages: [S.products], g, capInfo };
+  let pages = fillPages(capInfo.total, g, capInfo);
+  // equilibra: com 13 itens e 12 por página sai 7 + 6, não 12 + 1.
+  // Só aceita se não criar página a mais (destaques podem atrapalhar o encaixe).
+  if (pages.length > 1) {
+    const slots = S.products.reduce((a, p) => a + slotsOf(p), 0);
+    for (let limit = Math.ceil(slots / pages.length); limit < capInfo.total; limit++) {
+      const even = fillPages(limit, g, capInfo);
+      if (even.length === pages.length) { pages = even; break; }
+    }
+  }
   return { pages, g, capInfo };
 }
 
@@ -865,10 +1047,29 @@ function fitName(ctx, text, maxW, size, minSize, lines = 2) {
   L = L.map(l => { while (ctx.measureText(l).width > maxW && l.length > 2) l = l.slice(0, -2) + '…'; return l; });
   return { lines: L, size: s };
 }
+// Peso visual: quanto da foto é produto de verdade (sem fundo). Uma caixa ocupa ~90% do quadro,
+// uma garrafa ~35%. Sem corrigir, a caixa parece enorme e a garrafa some.
+const WEIGHT = new Map();
+function photoWeight(im) {
+  let v = WEIGHT.get(im.src); if (v !== undefined) return v;
+  try {
+    const n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data; let on = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && !(d[i] > 246 && d[i + 1] > 246 && d[i + 2] > 246)) on++;
+    v = clamp(on / (n * n), .2, 1);
+  } catch { v = .75; } // foto de outro site sem permissão de leitura
+  WEIGHT.set(im.src, v); return v;
+}
 function drawPhoto(ctx, p, x, y, w, h) {
   const im = prodImg(p);
   if (im) {
-    const k = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    let k = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    if (S.lay.weight) {
+      // limita a área "cheia" de produto a ~52% do espaço da foto; nunca encolhe mais que 30%
+      const filled = photoWeight(im) * im.naturalWidth * im.naturalHeight * k * k, target = .52 * w * h;
+      if (filled > target) k *= Math.max(.7, Math.sqrt(target / filled));
+    }
     const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
     ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
@@ -946,9 +1147,19 @@ function drawTextOffer(ctx, p, x, y, w, h) {
   drawPrice(ctx, p, x, priceBottom, u * 1.31, w, 'center');
   ctx.restore();
 }
+function drawOffBadge(ctx, p, x, y, w, u) {
+  const d = discountOf(p); if (d < .1) return;
+  const r = u * .15, cx = x + w - r * .95, cy = y + r * .95, A = S.lay.accent;
+  ctx.save();
+  ctx.fillStyle = A; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = textOn(A); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `400 ${r * .78}px Anton`; ctx.fillText('-' + Math.round(d * 100) + '%', cx, cy + r * .04, r * 1.7);
+  ctx.restore();
+}
 function drawCard(ctx, it) {
   const { p, x, y, w, h, type } = it;
   const u = Math.min(it.u, Math.min(S.bgW, S.bgH) * (S.branded ? .89 : .5));
+  if (it.dest) ctx.__badge = () => drawOffBadge(ctx, p, x, y, w, u);
   const card = S.lay.card === 'cartao';
   if (card) {
     ctx.save(); ctx.shadowColor = 'rgba(26,24,20,.16)'; ctx.shadowBlur = u * .05; ctx.shadowOffsetY = u * .012;
@@ -1011,7 +1222,8 @@ function renderPage(ctx, items) {
   if (S.branded) drawStore(ctx);
   else if (BG_IMG) ctx.drawImage(BG_IMG, 0, 0, S.bgW, S.bgH);
   else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S.bgW, S.bgH); }
-  for (const it of items) drawCard(ctx, it);
+  for (const it of items) { ctx.__badge = null; drawCard(ctx, it); if (ctx.__badge) ctx.__badge(); }
+  drawBand(ctx, items);
 }
 
 // =====================================================================
@@ -1048,7 +1260,7 @@ function render() {
   const capTxt = capInfo.total + ' itens/página';
   $('hstat').textContent = `${S.products.length} produto${S.products.length === 1 ? '' : 's'} · ${pages.length} página${pages.length > 1 ? 's' : ''}`;
   let st;
-  if (!BG_IMG) st = `<div class="status warn">Carregando arte…</div>`;
+  if (!BG_IMG) st = $('startScreen').hidden ? `<div class="status warn">Carregando arte…</div>` : `<div class="status warn">Suba uma arte para começar.<small>A ferramenta encontra as áreas livres sozinha.</small></div>`;
   else if (S.detInfo === 'fallback') st = `<div class="status warn">Não achei área clara nesta arte.<small>Usei o miolo da arte. Tente a "Varinha" (clique na área) ou "Cor escolhida".</small></div>`;
   else if (!zc) st = `<div class="status warn">Nenhuma área marcada.<small>Arraste sobre a arte onde vão os produtos. O sistema encaixa a seleção na borda da área livre.</small></div>`;
   else if (S.detInfo === 'ok' && S.detConf < 45) st = `<div class="status warn">${esc(S.bgLabel)}: achei ${zc} área${zc > 1 ? 's' : ''}, mas com pouca certeza (${S.detConf}%).<small>Confira as áreas em rosa. Se estiver errado, arraste sobre a arte onde vão os produtos.</small></div>`;
@@ -1236,6 +1448,7 @@ function drawStore(c) {
 }
 
 function useStore(format) {
+  showStart(false);
   S.branded = true;
   S.custom = false;
   S.bgSrc = null;
@@ -1251,6 +1464,14 @@ function useStore(format) {
   render();
 }
 
+function showStart(on) {
+  document.querySelector('.stage').classList.toggle('starting', on);
+  $('startScreen').hidden = !on;
+  if (on) $('startThemes').innerHTML = THEMES.map((t, i) => `<button class="theme" data-i="${i}"><div class="th" style="background-image:url('${t.thumb}')"></div><div><b>${esc(t.nome)}</b><span>${Object.keys(t.formatos).join(' · ')}</span></div></button>`).join('');
+}
+$('startThemes').onclick = e => { const t = e.target.closest('.theme'); if (t) pickTheme(+t.dataset.i); };
+$('startStore').onclick = () => { useStore('Feed'); showPanel('store'); };
+$('fStart').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; setBackground(await readFile(f), f.name.replace(/\.[^.]+$/, ''), true); };
 function showPanel(id) {
   for (const button of $('nav').children) {
     const active = button.dataset.panel === id;
@@ -1280,6 +1501,7 @@ $('removeLogo').onclick = () => { S.store.logo = null; render(); };
 
 // ---- carregar arte
 async function setBackground(src, label, custom) {
+  showStart(false);
   S.branded = false;
   S.showZones = true;
   HIST.length = 0;
@@ -1348,7 +1570,7 @@ function prodRow(p, idx, pageOf) {
     <span class="pg" title="Página">P${pageOf[p.id] || 1}</span>
     <div class="pt ${p.img ? '' : 'no'} ${p._busy ? 'busy' : ''}" style="${p.img ? `background-image:url('${p.img}')` : ''}"></div>
     <button class="pn" data-act="edit"><b>${esc(p.nome) || 'Sem nome'}</b><span class="${productError(p) ? 'error' : ''}">${productError(p) || [esc(p.unid), 'R$ ' + parsePrice(p.por).label].filter(Boolean).join(' · ')}</span></button>
-    <button class="ib star ${p.dest ? 'on' : ''}" data-act="star" title="Destaque">★</button>
+    <button class="ib star ${p.dest ? 'on' : AUTO_DEST.has(p.id) ? 'on auto' : ''}" data-act="star" title="${AUTO_DEST.has(p.id) ? 'Destaque automático (maior desconto). Clique para fixar.' : 'Destaque'}">★</button>
     <button class="ib" data-act="up" title="Subir">↑</button>
     <button class="ib" data-act="down" title="Descer">↓</button>
     <button class="ib del" data-act="del" title="Remover">×</button></div>`;
@@ -1360,7 +1582,7 @@ function chips(el, list, cur, onPick) {
   el.onclick = e => { const c = e.target.closest('.chip'); if (c) onPick(c.dataset.k); };
 }
 function renderSide() {
-  $('storeForm').hidden = !S.branded;
+  $('storeForm').hidden = false;
   $('activateStore').hidden = S.branded;
   $('areaTools').hidden = S.branded;
   $('removeLogo').hidden = !S.store.logo;
@@ -1400,6 +1622,8 @@ function renderSide() {
   $('perPage').value = S.lay.perPage; $('oPer').textContent = S.lay.perPage ? S.lay.perPage : 'auto';
   chips($('cardStyles'), [['cartao', 'Cartão branco'], ['limpo', 'Sem cartão']], S.lay.card, k => { S.lay.card = k; render(); });
   chips($('priceStyles'), [['etiqueta', 'Etiqueta colorida'], ['simples', 'POR + preço']], S.lay.price, k => { S.lay.price = k; render(); });
+  chips($('autoDests'), [['desconto', 'Maiores descontos'], ['off', 'Só os marcados ★']], S.lay.autoDest, k => { S.lay.autoDest = k; S.page = 0; render(); });
+  $('cShape').checked = S.lay.shape; $('cWeight').checked = S.lay.weight; $('cBand').checked = S.lay.band !== 'off';
   chips($('fills'), [['centro', 'Centralizar'], ['topo', 'Alinhar no topo'], ['esticar', 'Aumentar itens']], S.lay.fill, k => { S.lay.fill = k; render(); });
   $('accent').value = S.lay.accent;
   // produtos
@@ -1431,6 +1655,9 @@ $('bPickColor').onclick = () => { pickMode = 'color'; S.showZones = true; render
 $('bRedetect').onclick = () => { if (S.det.mode === 'varinha') { S.det.mode = 'auto'; pickMode = null; } detect(); render(); toast('Áreas detectadas de novo'); };
 $('bAddZone').onclick = () => { pushHist(); S.zones.push({ x: S.bgW * .25, y: S.bgH * .3, w: S.bgW * .5, h: S.bgH * .3 }); S.showZones = true; render(); toast('Arraste e redimensione a nova área'); };
 $('bClearZones').onclick = () => { pushHist(); S.zones = []; S.detInfo = 'manual'; S.showZones = true; render(); toast('Arraste sobre a arte para marcar as áreas'); };
+$('cShape').onchange = e => { S.lay.shape = e.target.checked; if (S.detInfo === 'ok') detect(); S.page = 0; render(); };
+$('cWeight').onchange = e => { S.lay.weight = e.target.checked; render(); };
+$('cBand').onchange = e => { S.lay.band = e.target.checked ? 'auto' : 'off'; S.page = 0; render(); };
 $('cShowZones').onchange = e => { S.showZones = e.target.checked; render(); };
 $('cShowMask').onchange = e => { S.showMask = e.target.checked; render(); };
 $('perPage').oninput = e => { S.lay.perPage = +e.target.value; S.page = 0; scheduleRender(); };
@@ -1664,7 +1891,8 @@ $('applyBatch').onclick = () => {
   render();
   toast('Lista atualizada');
   const sem = S.products.filter(p => !p.img);
-  if ($('cAutoFoto').checked && sem.length) linkProducts(sem).then(ok => toast(`${ok} de ${sem.length} produtos com foto do banco`));
+  if ($('cAutoFoto').checked && sem.length && !FOTOS.ready()) toast('Lista atualizada. Para puxar as fotos, escolha a 📁 Pasta de fotos.');
+  else if ($('cAutoFoto').checked && sem.length) linkProducts(sem).then(ok => toast(`${ok} de ${sem.length} produtos com foto do banco`));
 };
 $('bClearProds').onclick = () => {
   if (!S.demo && !confirm('Apagar todos os produtos?')) return;
@@ -1691,7 +1919,7 @@ const CAT = (() => {
     .replace(/[^a-z0-9.]+/g, ' ').trim();
   const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'para', 'p', 'c', 'a', 'o', 'tipo', 'sabor', 'pct', 'pacote', 'cx', 'caixa', 'lata', 'garrafa', 'pet', 'und', 'un']);
   const NEUTRAL = new Set(['refrigerante', 'original', 'tradicional', 'classico', 'classic', 'pote', 'pacote', 'pct', 'unidade', 'embalagem', 'economica', 'garrafa', 'pet', 'lata', 'caixa', 'cx', 'sache', 'refil', 'nacional', 'tipo', 'classe', 'longo', 'fino', 'grao', 'graos', 'po', 'liquido', 'natural', 'alimento', 'bebida']);
-  const VARIANT = new Set(['zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'integral', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
+  const VARIANT = new Set(['pack', 'zero', 'light', 'diet', 'sem', 'lactose', 'kit', 'leve', 'pague', 'menos', 'cada', 'retornavel', 'casadinha', 'combo', 'desnatado', 'semidesnatado', 'fit', 'mini', 'gourmet', 'premium', 'organico', 'vegano', 'proteico', 'protein', 'acucar', 'gelado', 'infantil']);
   const toks = s => norm(s).split(' ').filter(t => t && !STOP.has(t) && !(t.length === 1 && !/\d/.test(t)));
   let idx = null, vocab = null, docLen = null, byCode = null, brandTok = null;
   function build() {
@@ -1762,12 +1990,17 @@ const CAT = (() => {
       const variant = missing.filter(x => VARIANT.has(x)).length;
       const miss = missing.filter(x => !NEUTRAL.has(x) && !VARIANT.has(x) && !/\d/.test(x)).length;
       const cover = v / tot, extra = nt.length ? miss / nt.length : 1;
+      // o tipo do produto (1ª palavra do nome) tem que bater: "leite condensado" não é "Cereal … Leite Condensado"
+      // embalagem com várias unidades (fardo, "pacote com 10 unidades") só se pedir
+      const mm = norm(p.n).match(/\b(\d+)\s?(unidades|un|rolos|latas|garrafas)\b/);
+      const multi = mm && !qt.includes(mm[1]) && !/fardo|caixa|\bcx\b|unidades|latas|garrafas/.test(qt.join(' ')) ? 1 : 0;
+      const typeMiss = nt.length && !NEUTRAL.has(nt[0]) && !/\d/.test(nt[0]) && missing.includes(nt[0]) ? 1 : 0;
       // peso/volume igual ao pedido ganha
       const qNum = qt.filter(t => /^\d/.test(t)), pq = new Set(toks(p.q + ' ' + p.n));
       const sizeOk = qNum.length ? (qNum.every(t => pq.has(t)) ? .06 : -.08) : 0;
       // marca pedida e não encontrada no produto: Tirol ≠ Président
       const all = new Set(toks(p.n + ' ' + p.m)), noBrand = qBrand.filter(b => !all.has(b)).length;
-      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant + sizeOk + .05 * (1 - i / N) });
+      res.push({ p, cover, noBrand, score: cover - .22 * extra - .3 * noBrand - .25 * variant - .15 * typeMiss - .2 * multi + sizeOk + .05 * (1 - i / N) });
     }
     res.sort((a, b) => b.score - a.score); return res.slice(0, limit);
   }
@@ -1776,10 +2009,6 @@ const CAT = (() => {
     const r = search(nome + ' ' + (unid || ''), 3); if (!r.length) return null;
     return r[0].cover >= .8 && !r[0].noBrand && r[0].score >= .6 ? r[0].p : null; // na dúvida não vincula (melhor sem foto que foto errada)
   }
-  // fotos: primeiro as do repositório (catalogo/imagens/<código>.jpg), depois o Open Food Facts
-  const GH = 'https://raw.githubusercontent.com/14k6/encarte-original/main/catalogo/imagens/';
-  const imgUrls = p => [GH + p.c + '.jpg', CATALOGO.img + p.i];
-  const imgUrl = p => imgUrls(p)[0];
   // corrige o nome digitado palavra por palavra usando o produto achado: "cocq cola" -> "Coca Cola", "joao" -> "João"
   function fixName(nome, p) {
     build();
@@ -1792,16 +2021,94 @@ const CAT = (() => {
       if (!rep && !idx.has(k)) { const fx = expand(k).find(x => byNorm.has(x)); if (fx) rep = byNorm.get(fx); }
       if (!rep) return w;
       // mantém o estilo de caixa do produto, mas sem GRITAR
-      return rep === rep.toUpperCase() && rep.length > 3 ? rep.charAt(0) + rep.slice(1).toLowerCase() : rep;
+      return rep === rep.toUpperCase() && rep.length >= 3 && /[A-ZÀ-Ý]/.test(rep) ? rep.charAt(0) + rep.slice(1).toLowerCase() : rep;
     }).join('');
     return out.charAt(0).toUpperCase() + out.slice(1);
   }
-  return { search, match, imgUrl, imgUrls, fixName, size: N };
+  return { search, match, fixName, size: N };
 })();
-$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos. Pode colar só o código de barras no lugar do nome. Fotos: <a href="https://world.openfoodfacts.org" target="_blank">Open Food Facts</a> (CC BY-SA).` : '';
+$('catInfo').innerHTML = CAT.size ? `Banco com ${CAT.size.toLocaleString('pt-BR')} produtos com foto de estúdio. Pode colar só o código de barras no lugar do nome.` : '';
+// ---- fotos do banco: pasta local (catalogo/imagens/<código>.webp, fundo transparente)
+// O arquivo é lido como Blob, por isso a exportação PNG continua liberada mesmo abrindo o HTML direto do disco.
+const FOTOS = (() => {
+  let dir = null, files = null, label = '';
+  const thumbs = new Map();
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const r = indexedDB.open('encarte-fotos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { try { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); } catch (e) { rej(e); } };
+  });
+  // aceita a própria pasta de fotos ou uma pasta acima dela (catalogo, encarte-original…)
+  async function findImages(h) {
+    for (const path of [[], ['imagens'], ['catalogo', 'imagens']]) {
+      try {
+        let d = h; for (const n of path) d = await d.getDirectoryHandle(n);
+        for await (const [name] of d.entries()) if (/\.(webp|png|jpe?g)$/i.test(name)) return d;
+      } catch (e) { }
+    }
+    return null;
+  }
+  function info(msg) { const el = $('pastaInfo'); if (el) el.innerHTML = msg; }
+  function status() {
+    if (dir || files) info(`📁 Fotos lidas da pasta <b>${esc(label)}</b>.`);
+    else info('Escolha a pasta <b>catalogo/imagens</b> uma vez para as fotos do banco entrarem sozinhas.');
+  }
+  async function restore() {
+    try {
+      const h = await idb('readonly', st => st.get('dir')); if (!h) return status();
+      label = h.name;
+      if (await h.queryPermission({ mode: 'read' }) === 'granted') { dir = h; return status(); }
+      info(`📁 Clique em <b>Pasta de fotos</b> para liberar de novo a pasta <b>${esc(h.name)}</b> (o navegador pede a cada vez que abre).`);
+      restore.pending = h;
+    } catch (e) { status(); }
+  }
+  async function choose() {
+    // reabrir a pasta lembrada só pede permissão
+    if (restore.pending) {
+      const h = restore.pending; restore.pending = null;
+      if (await h.requestPermission({ mode: 'read' }) === 'granted') { dir = h; label = h.name; status(); return true; }
+    }
+    if (window.showDirectoryPicker) {
+      let h; try { h = await showDirectoryPicker({ id: 'encarte-fotos', mode: 'read' }); } catch (e) { return false; }
+      const d = await findImages(h);
+      if (!d) { toast('Não achei fotos nessa pasta. Escolha a pasta catalogo/imagens.'); return false; }
+      dir = d; files = null; label = h.name === d.name ? d.name : h.name + '/…/' + d.name; thumbs.clear();
+      try { await idb('readwrite', st => st.put(d, 'dir')); } catch (e) { }
+      status(); return true;
+    }
+    // navegadores sem acesso a pastas (Firefox, Safari): escolhe a pasta pelo seletor de arquivos
+    return new Promise(res => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.webkitdirectory = true; inp.multiple = true;
+      inp.onchange = () => {
+        const m = new Map(); for (const f of inp.files) if (/\.(webp|png|jpe?g)$/i.test(f.name)) m.set(f.name.replace(/\.[^.]+$/, ''), f);
+        if (!m.size) { toast('Não achei fotos nessa pasta.'); return res(false); }
+        files = m; dir = null; label = (inp.files[0].webkitRelativePath || '').split('/')[0] + ` (${m.size.toLocaleString('pt-BR')} fotos)`; thumbs.clear(); status(); res(true);
+      };
+      inp.click();
+    });
+  }
+  async function file(code) {
+    if (files) return files.get(code) || null;
+    if (!dir) return null;
+    for (const ext of ['webp', 'png', 'jpg']) { try { return await (await dir.getFileHandle(code + '.' + ext)).getFile(); } catch (e) { } }
+    return null;
+  }
+  async function thumb(code) {
+    if (thumbs.has(code)) return thumbs.get(code);
+    const f = await file(code), u = f ? URL.createObjectURL(f) : '';
+    if (thumbs.size > 400) { const [k, v] = thumbs.entries().next().value; if (v) URL.revokeObjectURL(v); thumbs.delete(k); }
+    thumbs.set(code, u); return u;
+  }
+  const ready = () => !!(dir || files);
+  return { restore, choose, file, thumb, ready };
+})();
+FOTOS.restore();
+$('bPastaFotos').onclick = async () => { if (await FOTOS.choose()) { const sem = S.products.filter(p => !p.img); if (sem.length) { const ok = await linkProducts(sem); toast(`${ok} de ${sem.length} produtos ganharam foto da pasta`); } } };
 async function photoFromCatalog(p) {
-  for (const u of CAT.imgUrls(p)) { try { return await processPhoto(u, true); } catch (e) { } }
-  return null;
+  const f = await FOTOS.file(p.c); if (!f) return null;
+  const url = URL.createObjectURL(f);
+  try { return await processPhoto(url, true); } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
 }
 // liga cada produto da lista ao banco e baixa a foto (em segundo plano)
 async function linkProducts(list) {
@@ -1832,8 +2139,9 @@ function tidyName(n) {
 (() => {
   const inp = $('iNome'), box = $('catRes'); let res = [], sel = 0, t = 0;
   const show = () => {
-    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img loading="lazy" src="${CAT.imgUrl(r.p)}" data-alt="${CAT.imgUrls(r.p)[1]}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
+    box.innerHTML = res.map((r, k) => `<div class="cat-it ${k === sel ? 'sel' : ''}" data-k="${k}"><img data-code="${r.p.c}" alt=""><div><b>${esc(tidyName(r.p.n))}</b><span>${esc([r.p.m, r.p.q, r.p.c].filter(Boolean).join(' · '))}</span></div></div>`).join('');
     box.classList.toggle('on', res.length > 0 && document.activeElement === inp);
+    box.querySelectorAll('img[data-code]').forEach(async im => { const u = await FOTOS.thumb(im.dataset.code); if (u) im.src = u; else im.style.visibility = 'hidden'; });
   };
   const pick = async r => {
     box.classList.remove('on'); res = [];
@@ -1841,7 +2149,8 @@ function tidyName(n) {
     if (r.p.q) $('iUnid').value = r.p.q;
     S.form.ean = r.p.c; $('iImgPrev').classList.add('busy');
     const img = await photoFromCatalog(r.p); $('iImgPrev').classList.remove('busy');
-    if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); } else toast('Não consegui baixar a foto (sem internet?)');
+    if (img) { S.form.img = img; renderSide(); toast('Produto do banco aplicado'); }
+    else toast(FOTOS.ready() ? 'Essa foto não está na pasta de fotos' : 'Nome e peso aplicados. Para a foto, escolha a 📁 Pasta de fotos.');
     $('iPor').focus();
   };
   inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res = inp.value.trim().length >= 3 ? CAT.search(inp.value, 8) : []; sel = 0; show(); }, 110); });
@@ -1856,6 +2165,7 @@ function tidyName(n) {
   box.addEventListener('mousedown', e => { const it = e.target.closest('.cat-it'); if (it && it.dataset.k) { e.preventDefault(); pick(res[+it.dataset.k]); } });
 })();
 $('bFotosBanco').onclick = async () => {
+  if (!FOTOS.ready() && !(await FOTOS.choose())) return;
   const sem = S.products.filter(p => !p.img); if (!sem.length) { toast('Todos os produtos já têm foto'); return; }
   toast('Buscando ' + sem.length + ' fotos no banco…'); const ok = await linkProducts(sem);
   toast(`${ok} de ${sem.length} encontrados no banco. Os outros: use a busca 🔎 ao editar o produto.`);
@@ -1967,12 +2277,37 @@ function snapshot() {
   if (S.custom) { o.bgSrc = S.bgSrc; o.bgLabel = S.bgLabel; }
   return o;
 }
-let saveT = 0;
+// Salvamento automático no IndexedDB do navegador: guarda arte e fotos sem o limite de ~5 MB do localStorage.
+const DB = { name: 'encarte-studio-pro', store: 'projeto', key: 'atual' };
+let dbP = null;
+function openDb() {
+  if (!dbP) dbP = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('sem IndexedDB'));
+    const r = indexedDB.open(DB.name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(DB.store);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function dbDo(mode, fn) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(DB.store, mode), req = fn(tx.objectStore(DB.store));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+const dbGet = () => dbDo('readonly', st => st.get(DB.key));
+const dbSet = v => dbDo('readwrite', st => st.put(v, DB.key));
+let saveT = 0, started = false;
 function save() {
+  if (!started || !$('startScreen').hidden) return;
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
+  saveT = setTimeout(async () => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(snapshot()));
+      await dbSet(snapshot());
+      try { localStorage.removeItem(STORE_KEY); } catch { }
       $('saveState').textContent = 'Salvo no navegador';
       $('saveState').className = '';
     } catch {
@@ -2013,11 +2348,18 @@ window.addEventListener('resize', scheduleRender);
 // ---- início
 (async () => {
   await document.fonts.load('400 40px Anton'); await document.fonts.load('800 40px Archivo');
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { }
+  // projeto salvo: primeiro o IndexedDB; se não houver, o formato antigo (localStorage)
+  let saved = null;
+  try { saved = await dbGet(); } catch { }
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { } }
+  started = true;
   if (saved) {
-    try { await restore(saved); return; } catch { toast('Falha ao recuperar projeto local'); }
+    try { await restore(saved); if (!S.branded) showPanel('art'); else showPanel('offers'); return; } catch { toast('Falha ao recuperar projeto local'); }
   }
-  useStore('Feed');
+  // primeira vez: abre direto em "suba sua arte"
+  showStart(true);
+  render();
+  showPanel('art');
 })();
 window.__S = S; window.__api = { detect, render, paginate, layoutPage, magicWand, setBackground, exportPage };
 </script>
