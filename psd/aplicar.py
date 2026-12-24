@@ -11,7 +11,7 @@ def r(a,b,n=1):
     s=s.replace(a,b)
 r('accept="image/*,.svg,.zip"','accept="image/*,.svg,.zip,.psd,.psb"',s.count('accept="image/*,.svg,.zip"'))
 r('<div class="hint">Imagem vira fundo. <b>SVG do Canva</b> (ou ZIP com vários) vira modelo editável, com foto, nome e preço reconhecidos.</div>',
-  '<div class="hint">Imagem vira fundo. <b>SVG do Canva</b> (ou ZIP com vários) vira modelo editável. <b>PSD do Photoshop</b>: abra, marque a área dos itens e a lista entra no mesmo padrão.</div>')
+  '<div class="hint">Imagem vira fundo. <b>SVG do Canva</b> (ou ZIP com vários) vira modelo editável. <b>PSD do Photoshop</b>: abra e clique nos produtos para trocar, ou importe a planilha e a lista entra no mesmo padrão.</div>')
 r('<small>Imagem ou SVG do Canva. Também','<small>Imagem, SVG do Canva ou PSD do Photoshop. Também')
 r('      <!-- MODELO EDITAVEL (SVG) -->','''      <!-- PSD: area marcada por voce -->
       <div class="sec" id="psdTools" hidden>
@@ -23,6 +23,11 @@ r('      <!-- MODELO EDITAVEL (SVG) -->','''      <!-- PSD: area marcada por voc
           <button class="btn" id="psdMark">Marcar a área de novo</button>
           <button class="btn" id="psdMore">+ Outra área</button>
         </div>
+        <details id="psdTextos" hidden open><summary>Textos da arte</summary>
+          <div class="hint">Endereço, telefone e outros textos. Mude e clique fora para aplicar. Apague tudo para tirar o texto.</div>
+          <button class="btn" id="psdLer">Mostrar os textos</button>
+          <div id="psdTxt"></div>
+        </details>
         <details id="psdLayers" hidden><summary>Camadas dentro da área</summary>
           <div class="hint">Marcadas saem da arte e dão lugar aos itens. Desmarque o que deve ficar.</div>
           <div id="psdList"></div>
@@ -60,7 +65,7 @@ r("const D = '\\\\d{1,2}/\\\\d{1,2}(?:/\\\\d{2,4})?',","const D = '(?:\\\\d{1,2}
 r("  return re.test(t) ? t.replace(re, start","  const alta = t === t.toUpperCase(), v = re.test(t) ? t.replace(re, start")
 r(".replace(/\\s+/g, ' ') : null;\n}\nfunction tplFit",".replace(/\\s+/g, ' ') : null;\n  return v && alta ? v.toUpperCase() : v;\n}\nfunction tplFit")
 # modelo guardado que é só arte + área
-r("async function openTpl(t) {\n","async function openTpl(t) {\n  if (t.arte) { await setBackground(t.pages[0].bg, t.nome, true); if (S.bgSrc !== t.pages[0].bg) return; S.psdRef = t.psd || null; S.arteId = t.id; S.lay = { ...S.lay, ...t.arte.lay }; S.zones = structuredClone(t.arte.zones); S.detInfo = 'manual'; S.showZones = false; S.page = 0; render(); showPanel(ownList() ? 'art' : 'offers'); return toast('Arte aberta com a área que você marcou'); }\n")
+r("async function openTpl(t) {\n","async function openTpl(t) {\n  if (t.arte) { await setBackground(t.pages[0].bg, t.nome, true); if (S.bgSrc !== t.pages[0].bg) return; S.psdRef = t.psd || null; S.arteId = t.id; S.lay = { ...S.lay, ...t.arte.lay }; S.zones = structuredClone(t.arte.zones); S.detInfo = 'manual'; S.showZones = false; S.page = 0; render(); showPanel(ownList() ? 'art' : 'offers'); toast('Arte aberta com a área que você marcou'); setTimeout(psdRefaz); return; }\n")
 r("${m.pgs > 1 ? m.pgs + ' páginas · ' : ''}${m.n} campos</span>","${m.pgs > 1 ? m.pgs + ' páginas · ' : ''}${m.n ? m.n + ' campos' : 'área marcada'}</span>")
 r("if (a === 'mais') return addTplPages(t.pages);","if (a === 'mais') return t.arte ? toast('Esta arte não tem campos para juntar.') : addTplPages(t.pages);")
 r("await Promise.all([pg.bg, ...ps.map(p => p.img)].map(src","await Promise.all([pg.bg, ...pg.cells.filter(c => c.art).map(c => c.art.src), ...ps.map(p => p.img)].map(src")
@@ -82,5 +87,7 @@ r("if (S.tpl) photos.push(...S.tpl.pages.map(p => p.bg));","if (S.tpl) photos.pu
 r("if(S.tpl)src.push(S.tpl.pages[0].bg);","if(S.tpl)src.push(S.tpl.pages[0].bg,...S.tpl.pages[0].cells.filter(c=>c.art).map(c=>c.art.src));")
 psd=open(sys.path[0]+'/editor.js',encoding='utf-8').read()
 r("// ---- importar .svg (um ou vários) ou .zip com SVGs\n",psd+"\n// ---- importar .svg (um ou vários) ou .zip com SVGs\n")
+# arte aberta com a marcação antiga: refaz ao abrir o programa
+r('Promise.all([INIT,FOTOS_START]).then(','INIT.then(psdRefaz);\nPromise.all([INIT,FOTOS_START]).then(')
 if crlf: s=s.replace('\n','\r\n')
 open(out,'w',encoding='utf-8',newline='').write(s)

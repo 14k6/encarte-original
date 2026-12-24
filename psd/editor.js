@@ -192,7 +192,13 @@ const PSDIMP = (() => {
     const rows = []; for (const c of out.sort((a, b) => a.box.y + a.box.h / 2 - b.box.y - b.box.h / 2)) { const r = rows[rows.length - 1]; if (r && Math.abs(cy(c.box) - cy(r[0].box)) < H * .5) r.push(c); else rows.push([c]); }
     return rows.flatMap(r => r.sort((a, b) => a.box.x - b.box.x));
   }
-  return { scan, build, fill, cut, uni, grow, clean, face, inside, tsize };
+  // acha sozinho a parte da arte onde estão os produtos com preço
+  function find(layers, W, H) {
+    const all = scan(layers, [R(0, 0, W, H)]).cells.filter(c => !/^\s*\d{1,2}[.,]\d{2}[.,]\d{2,4}/.test(c.p.main.text.t)); if (!all.length) return null;
+    const m = med(all.map(c => c.p.s)), ok = all.filter(c => c.p.s > m * .4 && c.p.s < m * 2.6 && c.ls.length > c.p.ls.length); if (!ok.length) return null;
+    return cut(uni(ok.map(c => c.u)), R(0, 0, W, H));
+  }
+  return { scan, build, fill, cut, uni, grow, clean, face, inside, tsize, find };
 })();
 
 // ---- abrir
@@ -204,7 +210,9 @@ async function importPsd(files) {
     else { const z = await XL.unzip(await f.arrayBuffer(), n => /\.(psd|psb)$/i.test(n) && !/(^|\/)(\.|__MACOSX)/.test(n)), e = [...z][0]; if (!e) return false; nome = e[0].split('/').pop(); toast(`Abrindo ${nome}…`); buf = e[1].slice().buffer; }
     nome = nome.replace(/\.(psd|psb)$/i, '');
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    if (await psdOpen(buf, { id, nome, run }) && buf.byteLength < 6e8) dbDo('readwrite', st => st.put(new Blob([buf]), 'psd:' + id)).then(() => { if (PSD?.id === id) PSD.saved = true; }).catch(e => console.warn('PSD não guardado', e));
+    const ok = await psdOpen(buf, { id, nome, run }), q = PSD;
+    if (ok && buf.byteLength < 6e8) dbDo('readwrite', st => st.put(new Blob([buf]), 'psd:' + id)).then(() => { if (PSD?.id === id) PSD.saved = true; }).catch(e => console.warn('PSD não guardado', e));
+    if (ok && PSD === q) await psdAuto();
     if (files.length > 1) toast('Abri o primeiro PSD. Abra os outros um de cada vez para marcar a área de cada um.');
   } catch (e) { console.warn(e); toast(psdErro(e)); } finally { $('app').inert = false; }
   return true;
@@ -224,6 +232,7 @@ async function psdOpen(buf, o) {
 async function psdShow() {
   const q = PSD, P = q.pages[q.pg], k = q.k = Math.min(1, 5000 / Math.max(P.w, P.h)); q.W = Math.round(P.w * k); q.H = Math.round(P.h * k);
   q.layers = q.info.layers.filter(l => !P.id || l.path.includes(P.id)).map(l => { const t = l.text; return { ...l, x: (l.x - P.x) * k, y: (l.y - P.y) * k, w: l.w * k, h: l.h * k, text: t && { ...t, size: t.size * q.info.dpi / 72 * k, runs: t.runs.map(r => ({ ...r, size: r.size * q.info.dpi / 72 * k })) } }; });
+  if (q.semTela) return;
   const src = await psdDraw([], false, { x: 0, y: 0, w: q.W, h: q.H }, 'image/webp', .95);
   if (PSD !== q) return; q.src = src; await setBackground(src, q.nome, true);
   if (PSD !== q || S.bgSrc !== src) return;
@@ -236,20 +245,63 @@ async function psdDraw(ids, only, r, type = 'image/webp', q = .92) {
   return readFile(blob);
 }
 
+// se o arquivo já traz produtos com preço, monta tudo sem precisar marcar; marcar continua valendo para corrigir
+async function psdAuto() {
+  const z = PSDIMP.find(PSD.layers, PSD.W, PSD.H); if (!z) return false;
+  PSD.zones = [z]; await psdMark(); return !!S.tpl;
+}
+// texto do arquivo desenhado pelo programa (validade e os que você trocar)
+function psdTexto(l, page, novo) {
+  const t = l.text, b = PSDIMP.cut(l, page), f = PSDIMP.face(t, 0), g = document.createElement('canvas').getContext('2d'); let s = PSDIMP.tsize(l); g.font = tplFont(f, s);
+  const L = (novo ?? t.t).trim().split(/[\r\n\u0003]+/).flatMap(q => t.by == null ? wrap(g, q.trim(), b.w * 1.02) : [q]);
+  s *= Math.min(1, b.w * 1.04 / Math.max(1, ...L.map(q => g.measureText(q).width))); // letra parecida mais larga não passa da largura da arte
+  return { x: b.x, y: b.y - s * .08, w: Math.min(b.w * 1.04, page.w - b.x), h: b.h + s * .3, s, lh: L.length > 1 ? clamp((b.h - s * .75) / (L.length - 1) / s, .95, 1.8) : 1.2, al: t.align, f, color: t.runs[0]?.color || t.color, t: L.join('\n'), lid: l.id };
+}
+const psdTextos = () => PSD?.sc ? PSD.layers.filter(l => l.text && l.visible && l.w > 1 && l.h > 1 && l.w > l.h * .8 && !PSD.sc.out.has(l.id) && /[\p{L}\d]/u.test(l.text.t)) : [];
+// troca um texto da arte (endereço, telefone, título); vazio tira o texto
+async function psdTrocaTexto(id, v) {
+  const t = S.tpl, q = PSD, l = q?.layers.find(o => o.id === id); if (!l || t?.psd?.id !== q.id) return; $('app').inert = true;
+  try {
+    const page = { x: 0, y: 0, w: q.W, h: q.H }, pg = t.pages[0], out = new Set(t.psd.out || []), txt = { ...t.psd.txt, [id]: v }, igual = PSDIMP.clean(v) === PSDIMP.clean(l.text.t) && !q.val.has(id);
+    if (igual) { delete txt[id]; out.delete(id); } else out.add(id);
+    const bg = await psdDraw([...out], false, page, 'image/webp', .95); if (S.tpl !== t || PSD !== q) return;
+    const texts = pg.texts.filter(x => x.lid !== id); if (!igual && v.trim()) texts.push(psdTexto(l, page, v));
+    pg.texts = texts; pg.bg = bg; t.psd = { ...t.psd, out: [...out], txt }; HIST.length = 0; TSEL = null; prodImg({ img: bg }); await IMG_CACHE.get(bg)?.decode?.().catch(() => 0);
+    await LIB.put(t).catch(e => console.warn(e)); render();
+  } catch (e) { console.warn(e); toast(psdErro(e)); } finally { $('app').inert = false; }
+}
+// modelo guardado: abre de novo o arquivo original para mexer nos textos
+async function psdLer() {
+  const ref = S.tpl?.psd; if (!ref || PSD?.id === ref.id && PSD.sc) return; $('app').inert = true;
+  try {
+    const b = await dbDo('readonly', st => st.get('psd:' + ref.id)); if (!b) return toast('O PSD original não está mais guardado neste navegador. Abra o arquivo de novo.');
+    toast('Lendo os textos do PSD…'); await psdOpen(await b.arrayBuffer(), { ...structuredClone(ref), semTela: true });
+    PSD.sc = PSDIMP.scan(PSD.layers, PSD.zones, PSD.man); PSD.val = new Set(PSD.layers.filter(psdValidade).map(l => l.id)); render();
+  } catch (e) { console.warn(e); toast(psdErro(e)); } finally { $('app').inert = false; }
+}
+const psdValidade = l => l.text && l.visible && l.text.runs.length < 6 && /v[aá]lid|oferta/i.test(l.text.t) && /\b\d{1,2}(\/\d{1,2}|\.\d{1,2}\.\d{2,4})/.test(l.text.t);
+// arte aberta antes com a marcação fora dos produtos: refaz com o reconhecimento
+async function psdRefaz() {
+  const ref = S.psdRef; if (!ref || ref.v || S.tpl || !S.custom || S.branded) return;
+  try {
+    const b = await dbDo('readonly', st => st.get('psd:' + ref.id)); if (!b || S.psdRef !== ref) return;
+    $('app').inert = true; await psdOpen(await b.arrayBuffer(), { ...structuredClone(ref), zones: [], semTela: true });
+    if (S.psdRef !== ref) return; if (!await psdAuto()) S.psdRef = { ...ref, v: 2 };
+  } catch (e) { console.warn('PSD', e); } finally { $('app').inert = false; }
+}
+
 // ---- você marcou: separa os produtos do arquivo, limpa a área e monta os campos no mesmo padrão
 async function psdMark(b) {
   const q = PSD, z = b && PSDIMP.cut(b, { x: 0, y: 0, w: q.W, h: q.H });
   if (z) q.zones = q.zones.filter(o => PSDIMP.inside(o, z) < .3 && PSDIMP.inside(z, o) < .3).concat(z);
   if (!q.zones.length) return; $('app').inert = true; toast('Montando os campos no padrão da arte…');
   try {
-    const sc = PSDIMP.scan(q.layers, q.zones, q.man), hide = new Set(sc.out), page = { x: 0, y: 0, w: q.W, h: q.H }; q.sc = sc;
+    let sc = PSDIMP.scan(q.layers, q.zones, q.man), fora = false;
+    if (!sc.cells.length) { const f = PSDIMP.find(q.layers, q.W, q.H), alt = f && PSDIMP.scan(q.layers, [f], q.man); if (alt?.cells.length) { q.zones = [f]; sc = alt; fora = true; } } // marcou longe dos produtos: usa onde eles estão
+    const hide = new Set(sc.out), page = { x: 0, y: 0, w: q.W, h: q.H }; q.sc = sc;
     // a validade escrita na arte vira texto editável, para acompanhar a data da planilha
-    const texts = q.layers.filter(l => l.text && l.visible && !hide.has(l.id) && l.text.runs.length < 6 && /v[aá]lid|oferta/i.test(l.text.t) && /\b\d{1,2}(\/\d{1,2}|\.\d{1,2}\.\d{2,4})/.test(l.text.t) && q.man[l.id] !== 'fica').map(l => {
-      hide.add(l.id); const t = l.text, b = PSDIMP.cut(l, page), f = PSDIMP.face(t, 0), g = document.createElement('canvas').getContext('2d'); let s = PSDIMP.tsize(l); g.font = tplFont(f, s);
-      const L = t.t.trim().split(/[\r\n\u0003]+/).flatMap(q => t.by == null ? wrap(g, q.trim(), b.w * 1.02) : [q]);
-      s *= Math.min(1, b.w * 1.04 / Math.max(1, ...L.map(q => g.measureText(q).width))); // letra parecida mais larga não passa da largura da arte
-      return { x: b.x, y: b.y - s * .08, w: Math.min(b.w * 1.04, q.W - b.x), h: b.h + s * .3, s, lh: L.length > 1 ? clamp((b.h - s * .75) / (L.length - 1) / s, .95, 1.8) : 1.2, al: t.align, f, color: t.runs[0]?.color || t.color, t: L.join('\n') };
-    });
+    q.val = new Set(q.layers.filter(psdValidade).map(l => l.id)); q.txt ||= {};
+    const texts = q.layers.filter(l => l.text && l.visible && !hide.has(l.id) && q.man[l.id] !== 'fica' && (q.val.has(l.id) || l.id in q.txt)).map(l => { hide.add(l.id); return q.txt[l.id] === '' ? null : psdTexto(l, page, q.txt[l.id]); }).filter(Boolean);
     const bg = await psdDraw([...hide], false, page, 'image/webp', .95), prods = []; let cells = [];
     for (const c of sc.cells) {
       const r = PSDIMP.build(c, q.W, q.H), ci = cells.length, cell = r.cell; cells.push(cell);
@@ -265,20 +317,22 @@ async function psdMark(b) {
     cells.forEach(c => { const f = c.photo, z = c.slot; if (c.pr?.box.ph) c.pr.box.ph = { x: (f.x - z.x) / z.w, y: (f.y - z.y) / z.h, w: f.w / z.w, h: f.h / z.h }; c.photo = z; delete c.slot; });
     const found = cells.length; if (found) cells = PSDIMP.fill(cells, sc.zones);
     cells.forEach((c, i) => { for (const k of ['box', 'photo', 'name', 'price']) { const r = PSDIMP.cut(c[k], page), h0 = c[k].h; Object.assign(c[k], { x: r.x, y: r.y, w: Math.max(4, r.w), h: Math.max(4, r.h) }); if (k === 'price') c[k].k *= h0 / c[k].h; } if (!c.extra && c.pr) prods.push({ ...c.pr, box: { ...c.pr.box, pg: 0, ci: i } }); delete c.pr; delete c.extra; delete c.moved; });
-    const t = { id: 'psd-' + q.id + '-' + q.pg, nome: q.nome + (q.pages.length > 1 ? ' · ' + q.pages[q.pg].nome : ''), psd: { id: q.id, nome: q.nome, pg: q.pg, zones: q.zones, man: q.man }, pages: [{ w: q.W, h: q.H, bg, cells, texts, prods }] };
+    const t = { id: 'psd-' + q.id + '-' + q.pg, nome: q.nome + (q.pages.length > 1 ? ' · ' + q.pages[q.pg].nome : ''), psd: { id: q.id, nome: q.nome, pg: q.pg, zones: q.zones, man: q.man, txt: q.txt, out: [...hide], v: 2 }, pages: [{ w: q.W, h: q.H, bg, cells, texts, prods }] };
     const rep = [...duplicateRows(tplProds(t)).keys()].sort((a, b) => a - b); rep.slice(1).forEach((i, k) => { const x = prods[i]; x.nome = `${x.nome} ${k + 2}`.trim(); x.box.n = x.nome + '|' + x.unid; }); // exemplos repetidos no arquivo
     if (!found) t.arte = { zones: q.zones, lay: { ...S.lay } };
     try { await LIB.put(t); } catch (e) { console.warn(e); toast('A arte abriu, mas não coube em Meus modelos.'); }
     await openTpl(t); psdFontes(t);
+    if (found) toast(found === 1 ? 'Reconheci 1 produto e repeti o padrão dele. Clique nele para trocar foto, nome e preço.' : `${fora ? 'Não havia produto nessa área, então usei onde eles estão. ' : ''}Reconheci ${found} produtos. Clique em um produto na arte para trocar foto, nome e preço.`);
   } catch (e) { console.warn(e); toast(psdErro(e)); } finally { $('app').inert = false; }
 }
 // avisa quando a letra da arte não existe neste computador
+let psdSemFonte = null;
 async function psdFontes(t) {
   const fs = t.pages.flatMap(p => [...p.cells.flatMap(q => [q.name.f, q.price.f]), ...p.texts.map(x => x.f)]).filter(f => f?.fam), miss = new Set();
   fs.forEach(f => tplFont(f, 40)); await Promise.all([...TPL_LOCAL.values()].map(r => r.pronto));
   const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = f; return c.measureText('Mamão Wgj 1234,56').width; };
   for (const f of fs) if (!TPL_LOCAL.get(f.ps)?.ok && w(`80px "${f.fam}", monospace`) === w('80px monospace') && w(`80px "${f.fam}", serif`) === w('80px serif')) miss.add(f.fam);
-  if (miss.size) toast(`A letra ${[...miss].slice(0, 2).join(' e ')} não está neste computador. Usei uma parecida: instale a fonte ou escolha outra na aba Marca.`);
+  psdSemFonte = { id: t.id, l: [...miss] }; renderPsdSide();
 }
 // volta para a arte original, com a área que você já marcou
 async function psdAgain(add) {
@@ -287,7 +341,7 @@ async function psdAgain(add) {
     if (PSD?.id !== ref.id) {
       const b = await dbDo('readonly', st => st.get('psd:' + ref.id)); if (!b) { toast('O PSD original não está mais guardado neste navegador. Abra o arquivo de novo.'); return; }
       toast('Abrindo o PSD…'); await psdOpen(await b.arrayBuffer(), { ...structuredClone(ref), zones: add ? ref.zones : [] });
-    } else { PSD.pg = ref.pg; PSD.man = { ...ref.man }; PSD.zones = add ? structuredClone(ref.zones) : []; await psdShow(); }
+    } else { PSD.semTela = false; PSD.pg = ref.pg; PSD.txt = { ...ref.txt }; PSD.man = { ...ref.man }; PSD.zones = add ? structuredClone(ref.zones) : []; await psdShow(); }
     if (add) toast('Arraste para marcar mais uma área');
   } catch (e) { console.warn(e); toast(psdErro(e)); } finally { $('app').inert = false; }
 }
@@ -296,13 +350,17 @@ function renderPsdSide() {
   const on = psdAtivo(), ref = S.tpl?.psd || (!S.tpl && S.custom && S.psdRef) || null, box = $('psdTools'); box.hidden = !on && !ref; if (box.hidden) return;
   if (on) { $('areaTools').hidden = true; $('laySec').hidden = true; }
   $('psdMark').hidden = $('psdMore').hidden = on; $('psdInfo').className = 'status ' + (on ? 'warn' : 'ok');
-  $('psdInfo').innerHTML = on ? 'Marque a área dos itens<small>Arraste sobre a arte. O programa tira os produtos do arquivo dali e coloca os da sua lista, no mesmo padrão.</small>' : `Área marcada ✓<small>${S.tpl ? 'Seguindo o padrão dos produtos do PSD' : 'Sem produto de exemplo no PSD: usei a diagramação automática'} · guardada em Meus modelos</small>`;
+  const tx = S.tpl ? psdTextos() : [], pronto = !!S.tpl && PSD?.id === ref?.id && !!PSD.sc; $('psdTextos').hidden = !S.tpl || pronto && !tx.length; $('psdLer').hidden = pronto;
+  if (pronto) setStableHTML($('psdTxt'), tx.map(l => { const v = S.tpl.psd.txt?.[l.id] ?? PSDIMP.clean(l.text.t); return `<textarea data-l="${l.id}" rows="${v.length > 60 ? 3 : 1}" aria-label="Texto da arte">${esc(v)}</textarea>`; }).join('')); else setStableHTML($('psdTxt'), '');
+  const falta = S.tpl && psdSemFonte?.id === S.tpl.id && psdSemFonte.l.length ? `<small>A letra ${esc(psdSemFonte.l.slice(0, 2).join(' e '))} não está neste computador. Usei uma parecida: instale a fonte ou escolha outra na aba Marca.</small>` : '';
+  $('psdInfo').innerHTML = on ? 'Marque a área dos itens<small>Arraste sobre a arte. O programa tira os produtos do arquivo dali e coloca os da sua lista, no mesmo padrão.</small>' : (S.tpl ? '<b>Pronta para editar ✓</b><small>Clique em um produto na arte para trocar foto, nome e preço. Para trocar todos de uma vez, importe a planilha na aba Ofertas.</small>' : 'Área marcada ✓<small>Sem produto com preço em texto no PSD: usei a diagramação automática. Guardada em Meus modelos.</small>') + falta;
   const P = PSD && PSD.pages.length > 1 && (on || PSD.id === ref?.id) ? PSD.pages : []; $('psdPgsT').hidden = $('psdPgs').hidden = !P.length;
-  if (P.length) chips($('psdPgs'), P.map((p, i) => [i, esc(p.nome)]), PSD.pg, i => { PSD.pg = +i; PSD.zones = []; PSD.man = {}; $('app').inert = true; psdShow().catch(e => toast(psdErro(e))).finally(() => { $('app').inert = false; }); });
+  if (P.length) chips($('psdPgs'), P.map((p, i) => [i, esc(p.nome)]), PSD.pg, i => { PSD.pg = +i; PSD.zones = []; PSD.man = {}; PSD.txt = {}; PSD.semTela = false; $('app').inert = true; psdShow().catch(e => toast(psdErro(e))).finally(() => { $('app').inert = false; }); });
   const ls = !on && PSD?.sc && PSD.id === ref.id && PSD.pg === ref.pg ? PSD.layers.filter(l => l.kind !== 'Group' && l.visible && l.w > 1 && l.h > 1 && PSD.zones.some(z => PSDIMP.inside(l, z) > .3)).reverse() : []; $('psdLayers').hidden = !ls.length;
   setStableHTML($('psdList'), ls.slice(0, 300).map(l => `<label class="chk"><input type="checkbox" data-l="${l.id}" ${PSD.sc.out.has(l.id) ? 'checked' : ''}> ${esc(PSDIMP.clean(l.text?.t || l.name).slice(0, 40) || 'Camada')}</label>`).join(''));
 }
 $('psdMark').onclick = () => psdAgain(false); $('psdMore').onclick = () => psdAgain(true);
+$('psdLer').onclick = psdLer; $('psdTxt').onchange = e => { const id = e.target.dataset.l; if (id) psdTrocaTexto(+id, e.target.value); };
 $('psdList').onchange = e => { const id = e.target.dataset.l; if (id) psdToggle(+id, e.target.checked); };
 // imagem comum: a arte e as áreas marcadas também podem ficar guardadas
 $('bSaveArte').onclick = async () => {

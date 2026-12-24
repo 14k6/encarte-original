@@ -1,7 +1,8 @@
 # Arte do Photoshop (PSD) no Encarte
 
-Abre o PSD, a pessoa arrasta a área onde os itens entram e o programa repete o padrão dos produtos que estão ali
-(quadro, foto, nome e preço) com os itens da lista. A área fica guardada em Meus modelos.
+Abre o PSD, reconhece sozinho os produtos com preço e monta a arte editável: clicar em um produto troca foto, nome e
+preço, e a lista entra repetindo o mesmo padrão. Os textos da arte (endereço, telefone) mudam no painel. Marcar a área
+à mão serve para corrigir o reconhecimento ou para artes sem produtos. Tudo fica guardado em Meus modelos.
 
 | Arquivo | O que é |
 | --- | --- |
