@@ -1,0 +1,19 @@
+[package]
+name = "encarte-psd"
+description = "Leitor de PSD do Encarte Studio Pro, feito com as bibliotecas do PhotoCraft"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+photocraft-io = { workspace = true }
+photocraft-doc = { workspace = true }
+photocraft-compose = { workspace = true }
+photocraft-geom = { workspace = true }
+photocraft-color = { workspace = true }
+craft-cms = { workspace = true }
+serde_json = { workspace = true }

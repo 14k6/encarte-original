@@ -1,0 +1,24 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index bf6f03b..a29db8b 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,6 +1,6 @@
+ [workspace]
+ resolver = "3"
+-members = ["crates/*", "apps/*", "xtask"]
++members = ["apps/encarte-psd", "crates/*", "apps/*", "xtask"]
+ default-members = ["crates/*", "apps/photocraft", "apps/photocraft-cli", "xtask"]
+ 
+ [workspace.package]
+@@ -387,3 +387,11 @@ eframe = { git = "https://github.com/storytold/egui.git", rev = "3825167ffcd80f9
+ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
+ egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
+ winit = { git = "https://github.com/storytold/winit.git", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }
++
++[profile.wasmpsd]
++inherits = "release"
++opt-level = 3
++lto = "fat"
++codegen-units = 1
++debug = false
++strip = true
