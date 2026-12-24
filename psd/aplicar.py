@@ -80,7 +80,7 @@ r("  if (S.tpl) o.tpl = S.tpl;","  if (S.tpl) o.tpl = S.tpl; if (S.psdRef) o.psd
 r("  S.lay=lay;if(Array.isArray(zones))S.zones=zones;restoreStudioView(o);","  S.lay=lay;S.psdRef=o.psdRef&&typeof o.psdRef.id==='string'?o.psdRef:null;if(Array.isArray(zones))S.zones=zones;restoreStudioView(o);")
 r("if (S.tpl) photos.push(...S.tpl.pages.map(p => p.bg));","if (S.tpl) photos.push(...S.tpl.pages.flatMap(p => [p.bg, ...p.cells.filter(c => c.art).map(c => c.art.src)]));")
 r("if(S.tpl)src.push(S.tpl.pages[0].bg);","if(S.tpl)src.push(S.tpl.pages[0].bg,...S.tpl.pages[0].cells.filter(c=>c.art).map(c=>c.art.src));")
-psd=open(sys.path[0]+'/psd.js',encoding='utf-8').read()
+psd=open(sys.path[0]+'/editor.js',encoding='utf-8').read()
 r("// ---- importar .svg (um ou vários) ou .zip com SVGs\n",psd+"\n// ---- importar .svg (um ou vários) ou .zip com SVGs\n")
 if crlf: s=s.replace('\n','\r\n')
 open(out,'w',encoding='utf-8',newline='').write(s)
